@@ -51,14 +51,15 @@ export function LevelSelect({
   }
 
   return (
-    <span className={cn("inline-flex flex-col gap-1", className)}>
+    <span className={cn("inline-flex max-w-full min-w-0 flex-col gap-1", className)}>
       <select
         aria-label={`${skillName} 的程度`}
         value={current}
         disabled={pending}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
-          "rounded-full border border-border bg-card px-3 tracking-[0.02em] outline-none focus-visible:focus-ring disabled:opacity-60",
+          // 選項文字很長，不限制寬度的話手機上會把整頁撐出畫面
+          "max-w-full rounded-full border border-border bg-card px-3 tracking-[0.02em] outline-none focus-visible:focus-ring disabled:opacity-60",
           size === "sm" ? "h-8 text-xs" : "h-10 text-sm",
           current === "" ? "text-muted-foreground" : "text-foreground",
         )}

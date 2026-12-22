@@ -136,7 +136,7 @@
 --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
 ```
 
-Noto Sans TC 只載 400、500、700（700 幾乎不用，標題也是 500）；Cormorant Garamond 載 400、500。字體由瀏覽器端的 Google Fonts 載入（根 layout），不用 `next/font`。
+Noto Sans TC 與 Cormorant Garamond 都只載可變字重 400–500（沒有 700，標題也是 500）。字體由瀏覽器端的 Google Fonts 載入（根 layout），不擋第一次繪製：先顯示系統字體，載完再換；不用 `next/font`。
 
 ### 3.2 使用規則
 

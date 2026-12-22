@@ -16,7 +16,7 @@ export function SkillGapTable({ skills, title, hint }: { skills: JobSkillRow[]; 
       </div>
       <ul className="grid gap-3">
         {skills.map((s) => (
-          <li key={s.id} className="grid gap-4 border border-border bg-card p-4 md:grid-cols-[minmax(0,1.3fr)_auto_auto_minmax(0,1fr)] md:items-start">
+          <li key={s.id} className="grid grid-cols-[minmax(0,1fr)] gap-4 border border-border bg-card p-4 md:grid-cols-[minmax(0,1.3fr)_auto_auto_minmax(0,1fr)] md:items-start">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 {s.knowledge ? (
