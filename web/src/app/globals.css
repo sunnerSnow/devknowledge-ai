@@ -214,14 +214,14 @@
   text-orientation: mixed;
 }
 
-/* 地圖上的文字：周圍留一圈背景色，等高線經過時不會劃過字（地圖製圖的慣用做法，不是裝飾用的陰影） */
+/* 地圖上的文字：周圍留一圈陸地的顏色，海岸線與等高線經過時不會劃過字（地圖製圖的慣用做法，不是裝飾用的陰影） */
 @utility map-halo {
   text-shadow:
-    0 0 2px var(--background),
-    0 0 2px var(--background),
-    0 0 3px var(--background),
-    0 0 3px var(--background),
-    0 0 4px var(--background);
+    0 0 2px var(--card),
+    0 0 2px var(--card),
+    0 0 3px var(--card),
+    0 0 3px var(--card),
+    0 0 4px var(--card);
 }
 
 /* 技能地圖的進場：從最高的那座山往外展開（減少動態時由上面的全域規則直接到位） */

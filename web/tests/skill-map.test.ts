@@ -8,83 +8,109 @@ import { createJob, updateJob } from "@/lib/services/jobs";
 import { generateKnowledge } from "@/lib/services/knowledge";
 import { getSkillMap, MAP_MAX_UNASSESSED } from "@/lib/services/skill-map";
 import { SKILL_CATEGORIES, upsertUserSkill } from "@/lib/services/skills";
-import { buildKernel, contourPaths, layoutPoints, layoutRegions, mobileMapHeight, PAD_X, PAD_Y, REGION_ANCHORS } from "@/lib/skills/terrain";
+import { buildKernel, contourPaths, isletPath, layoutPoints, layoutRegions, mapWidth, REGIONS, regionAt, surveyPath } from "@/lib/skills/terrain";
+import { LAND, WORLD_HEIGHT } from "@/lib/skills/world";
 import { createTestDb, createUser } from "./helpers/db";
 
 const loops = (path: string) => (path.match(/M/g) ?? []).length;
 const items = (n: number) => Array.from({ length: n }, (_, i) => ({ slug: `skill-${i}`, category: SKILL_CATEGORIES[i % SKILL_CATEGORIES.length] as string }));
-const overlaps = (points: { x: number; y: number }[], count: number) =>
-  points.flatMap((a, i) => points.slice(i + 1).filter((b) => Math.abs(a.x - b.x) < 0.265 && Math.abs(a.y - b.y) * mobileMapHeight(count) < 55)).length;
+/** 標籤寬 116px、高 47px；地圖以最小寬度計算 */
+const overlaps = (points: { x: number; y: number }[], count: number) => {
+  const px = mapWidth(count) / 1000;
+  return points.flatMap((a, i) => points.slice(i + 1).filter((b) => Math.abs(a.x - b.x) * px < 115.9 && Math.abs(a.y - b.y) * px < 46.9)).length;
+};
+const kinds = (list: Record<string, string[]>) => Object.entries(list).flatMap(([category, slugs]) => slugs.map((slug) => ({ slug, category })));
 
 describe("地形", () => {
   it("程度幾級就有幾圈；未評估與 0 級沒有圈", () => {
-    const kernel = buildKernel({ x: 0.5, y: 0.5 });
+    const kernel = buildKernel({ x: 500, y: 235 });
     for (const level of [0, 1, 2, 3, 4]) {
       expect(contourPaths([kernel], [level]).map(loops)).toEqual([1, 2, 3, 4].map((n) => (n <= level ? 1 : 0)));
     }
   });
 
   it("相鄰的山在低處連成一片，山頂仍然分開，圈數不會因為隔壁而變多", () => {
-    const kernels = [buildKernel({ x: 0.36, y: 0.5 }), buildKernel({ x: 0.63, y: 0.5 })];
-    const paths = contourPaths(kernels, [3, 3]);
+    const paths = contourPaths([buildKernel({ x: 470, y: 235 }), buildKernel({ x: 530, y: 235 })], [3, 3]);
     expect(loops(paths[0])).toBe(1);
     expect(loops(paths[2])).toBe(2);
     expect(paths[3]).toBe("");
   });
 
-  it("技能很多、地圖變高時，山維持原本的大小", () => {
+  it("技能很多、地圖放大時，山在畫面上維持原本的大小", () => {
     const heightPx = (count: number) => {
-      const ys = [...contourPaths([buildKernel({ x: 0.5, y: 0.5 }, count)], [4])[0].matchAll(/Q-?[\d.]+ (-?[\d.]+) /g)].map((m) => Number(m[1]) / 1000);
-      return (Math.max(...ys) - Math.min(...ys)) * mobileMapHeight(count);
+      const ys = [...contourPaths([buildKernel({ x: 500, y: 235 }, count)], [4])[0].matchAll(/Q-?[\d.]+ (-?[\d.]+) /g)].map((m) => Number(m[1]));
+      return ((Math.max(...ys) - Math.min(...ys)) * mapWidth(count)) / 1000;
     };
-    expect(mobileMapHeight(60)).toBeGreaterThan(mobileMapHeight(1) * 3);
-    expect(Math.abs(heightPx(60) - heightPx(1))).toBeLessThan(6);
+    expect(mapWidth(80)).toBe(mapWidth(1) * 2);
+    expect(Math.abs(heightPx(80) - heightPx(1))).toBeLessThan(4);
   });
 
-  it("靠邊的四級山不會被切平：線到不了網格邊界", () => {
-    // 網格邊界的高度固定是 0，線碰到最外面一格就代表山被切掉了
-    const cellX = (1 + 2 * PAD_X) / 100;
-    const cellY = (1 + 2 * PAD_Y) / 80;
-    for (let i = 0; i <= 20; i++) {
-      const t = i / 20;
-      const corners = [{ x: 0.17, y: 0.09 + t * 0.79 }, { x: 0.83, y: 0.09 + t * 0.79 }, { x: 0.17 + t * 0.66, y: 0.09 }, { x: 0.17 + t * 0.66, y: 0.88 }];
-      for (const point of corners) {
-        const line = [...contourPaths([buildKernel(point)], [4])[0].matchAll(/Q(-?[\d.]+) (-?[\d.]+) /g)];
-        const xs = line.map((m) => Number(m[1]) / 1000);
-        const ys = line.map((m) => Number(m[2]) / 1000);
-        expect(Math.min(...xs)).toBeGreaterThan(-PAD_X + cellX);
-        expect(Math.max(...xs)).toBeLessThan(1 + PAD_X - cellX);
-        expect(Math.min(...ys)).toBeGreaterThan(-PAD_Y + cellY);
-        expect(Math.max(...ys)).toBeLessThan(1 + PAD_Y - cellY);
-      }
-    }
+  it("只有還沒評估的技能有虛線圈", () => {
+    const kernels = [buildKernel({ x: 230, y: 130 }), buildKernel({ x: 750, y: 150 })];
+    expect(loops(surveyPath(kernels, [true, false]))).toBe(1);
+    expect(surveyPath(kernels, [false, false])).toBe("");
   });
 });
 
 describe("排版", () => {
-  it.each([1, 9, 14, 18, 24, 60])("%i 個技能：標籤不重疊、都在地圖內、每次結果一樣", (n) => {
+  it.each([1, 9, 14, 18, 24, 40, 60])("%i 個技能：標籤不重疊、都在地圖內、每次結果一樣", (n) => {
     const points = layoutPoints(items(n));
     expect(points).toHaveLength(n);
     expect(overlaps(points, n)).toBe(0);
     for (const p of points) {
-      expect(p.x).toBeGreaterThan(0.1);
-      expect(p.x).toBeLessThan(0.9);
-      expect(p.y).toBeGreaterThan(0.05);
-      expect(p.y).toBeLessThan(0.95);
+      expect(p.x).toBeGreaterThan(20);
+      expect(p.x).toBeLessThan(980);
+      expect(p.y).toBeGreaterThan(15);
+      expect(p.y).toBeLessThan(WORLD_HEIGHT - 15);
     }
     expect(layoutPoints([...items(n)].reverse())).toEqual(points);
   });
 
-  it("全部同一個分類也排得開；沒看過的分類歸在一般", () => {
-    const same = Array.from({ length: 20 }, (_, i) => ({ slug: `s${i}`, category: i % 2 ? "AI" : "沒看過" }));
-    expect(overlaps(layoutPoints(same), 20)).toBe(0);
+  it("一般的技能數，每個技能都在自己分類的大陸上，地名也是", () => {
+    const list = kinds({
+      AI: ["ai-assisted-coding", "rag", "vllm", "llm"], Database: ["vector-database"], DevOps: ["mlops-llmops", "ci-cd"], Backend: ["python"],
+      Testing: ["unit-testing", "test-driven-development"], General: ["full-stack-development"], Cloud: ["gpu-architecture"],
+    });
+    const points = layoutPoints(list);
+    for (const p of points) expect([p.slug, regionAt(p.x, p.y)]).toEqual([p.slug, list.find((i) => i.slug === p.slug)!.category]);
+    const regions = layoutRegions(list, points);
+    expect(regions.map((r) => r.category).sort()).toEqual(Object.keys(REGIONS).sort());
+    expect(regions.filter((r) => r.empty).map((r) => r.category).sort()).toEqual(["Frontend", "Security"]);
+  });
+
+  it("全部同一個分類也排得開，大陸放不下的在海上有小島；沒看過的分類歸在一般", () => {
+    const same = Array.from({ length: 20 }, (_, i) => ({ slug: `s${i}`, category: "Security" }));
+    const points = layoutPoints(same);
+    expect(overlaps(points, 20)).toBe(0);
+    expect(points.some((p) => regionAt(p.x, p.y) === null)).toBe(true);
+    const [odd] = layoutPoints([{ slug: "x", category: "沒看過" }]);
+    expect(regionAt(odd.x, odd.y)).toBe("General");
+  });
+
+  it("每座山腳下都是陸地：在海上或碎島上的有自己的小島", () => {
+    const contains = (ring: number[][], x: number, y: number) =>
+      ring.reduce((inside, [x1, y1], i) => {
+        const [x2, y2] = ring[(i + 1) % ring.length];
+        return y1 > y !== y2 > y && x < x1 + ((y - y1) / (y2 - y1)) * (x2 - x1) ? !inside : inside;
+      }, false);
+    const land = LAND.map((ring) => ring.split(" ").map((p) => p.split(",").map(Number)));
+    const sets = [...SKILL_CATEGORIES.map((category) => Array.from({ length: 6 }, (_, i) => ({ slug: `${category}-skill-${i}`, category: category as string }))), items(12), items(24), items(60)];
+    for (const list of sets) {
+      const points = layoutPoints(list);
+      // 小島的輪廓以控制點間的中點為端點，用端點連成的多邊形檢查（比實際的曲線小一點）
+      const islets = isletPath(points, list.length).split("Z").filter(Boolean).map((d) => [...d.matchAll(/(?:M|Q-?[\d.]+ -?[\d.]+ )(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]));
+      const u = 1000 / mapWidth(list.length);
+      for (const p of points) {
+        // 程度 1 那一圈的半徑約 21px
+        const dry = (radius: number) => Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12).filter((a) => [...land, ...islets].some((ring) => contains(ring, p.x + Math.cos(a) * radius * u, p.y + Math.sin(a) * radius * u))).length / 24;
+        expect([p.slug, dry(21) >= 0.15]).toEqual([p.slug, true]);
+      }
+    }
   });
 
   it("分類是 constructor 之類的內建名稱時，座標仍然正常", () => {
-    const odd = [{ slug: "a", category: "constructor" }, { slug: "b", category: "__proto__" }];
-    const points = layoutPoints(odd);
-    expect(points.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))).toBe(true);
-    expect(layoutRegions(odd, points)).toEqual([]);
+    const points = layoutPoints([{ slug: "a", category: "constructor" }, { slug: "b", category: "__proto__" }]);
+    expect(points.every((p) => regionAt(p.x, p.y) === "General")).toBe(true);
   });
 
   it("加入新的點時，原有的點留在原地", () => {
@@ -94,38 +120,26 @@ describe("排版", () => {
     expect(overlaps(after, 12)).toBe(0);
   });
 
-  it("沒有空位時：相關技能先不放、舊點不動；自己的技能一定要放，才整張重排", () => {
-    const before = layoutPoints(items(9));
-    const extra = (source: "related" | "skill") => [...items(9), ...Array.from({ length: 30 }, (_, i) => ({ slug: `x${i}`, category: "DevOps", source }))];
-    const related = layoutPoints(extra("related"), before);
-    expect(related.length).toBeLessThan(39);
-    expect(related.filter((p) => p.slug.startsWith("skill-"))).toEqual(before);
-    expect(overlaps(related, 39)).toBe(0);
-    const own = layoutPoints(extra("skill"), before);
-    expect(own).toHaveLength(39);
-    expect(overlaps(own, 39)).toBe(0);
-  });
-
-  it("刪掉很多技能、地圖變矮後，留下的點不會擠在一起", () => {
-    for (let n = 29; n >= 1; n--) {
-      const after = layoutPoints(items(30).slice(0, n), layoutPoints(items(30)));
+  it("刪掉很多技能、地圖變小後，留下的點不會擠在一起", () => {
+    for (const n of [59, 45, 30, 21, 20, 10, 1]) {
+      const after = layoutPoints(items(60).slice(0, n), layoutPoints(items(60)));
       expect(after).toHaveLength(n);
       expect(overlaps(after, n)).toBe(0);
     }
   });
 
-  it("地名只放有技能的分類，且不壓到任何標籤", () => {
-    const list = items(18).filter((i) => i.category !== "Cloud");
-    const points = layoutPoints(list);
-    const regions = layoutRegions(list, points);
-    expect(regions.length).toBeGreaterThan(0);
-    expect(regions.map((r) => r.category)).not.toContain("Cloud");
-    const gapY = (56 / mobileMapHeight(list.length)) * 0.75;
-    for (const r of regions) expect(points.some((p) => Math.abs(p.x - r.x) < 0.24 && Math.abs(p.y - r.y) < gapY)).toBe(false);
+  it("地名不壓到任何技能標籤", () => {
+    for (const n of [9, 18, 40]) {
+      const points = layoutPoints(items(n));
+      const px = mapWidth(n) / 1000;
+      // 標籤在圓點下方：地名在點的上方要離 20px、下方要離 43px，或左右錯開
+      for (const r of layoutRegions(items(n), points)) expect(points.filter((p) => Math.abs(p.x - r.x) * px < 72 && (r.y - p.y) * px < 43 && (p.y - r.y) * px < 19)).toEqual([]);
+    }
   });
 
-  it("每個技能分類都有方位", () => {
-    expect(Object.keys(REGION_ANCHORS).sort()).toEqual([...SKILL_CATEGORIES].sort());
+  it("每個技能分類都有自己的大陸", () => {
+    expect(Object.keys(REGIONS).sort()).toEqual([...SKILL_CATEGORIES].sort());
+    for (const [category, { anchor }] of Object.entries(REGIONS)) expect(regionAt(...anchor)).toBe(category);
   });
 });
 

@@ -14,9 +14,14 @@ test.beforeAll(async ({ browser }) => {
 });
 
 const peak = (page: Page, name: string) => page.getByRole("radiogroup", { name: "地圖上的技能" }).getByRole("radio", { name: new RegExp(`^${name}，`) });
+/** 打開技能頁，等 React 接手後才開始操作：在那之前的點擊會落空（WebKit 較慢，常遇到） */
+async function openMap(page: Page) {
+  await page.goto("/skills");
+  await expect.poll(() => page.locator(".skill-map [role=radio]").first().evaluate((el) => Object.keys(el).some((key) => key.startsWith("__reactProps")))).toBe(true);
+}
 const levels = (page: Page, name: string) => page.getByRole("group", { name: `${name} 在地圖上的程度` });
 /** 每一級等高線的圈數 */
-const rings = (page: Page) => page.locator(".skill-map path").evaluateAll((paths) => paths.map((p) => (p.getAttribute("d")?.match(/M/g) ?? []).length));
+const rings = (page: Page) => page.locator(".skill-map [data-contour]").evaluateAll((paths) => paths.map((p) => (p.getAttribute("d")?.match(/M/g) ?? []).length));
 
 /** 可點範圍互相重疊的技能 */
 const overlappingPeaks = (page: Page) =>
@@ -33,15 +38,18 @@ test("沒有技能也沒有職缺時不畫地圖，只有空狀態", async ({ pa
   await expect(page.locator(".skill-map")).toHaveCount(0);
 });
 
-test("職缺要求的技能是空心點；選了程度山就長高，重新整理後還在", async ({ page }) => {
+test("職缺要求的技能還沒評估時也看得到世界地圖與地名；選了程度山就長高，重新整理後還在", async ({ page }) => {
   const problems: string[] = [];
   page.on("console", (m) => {
     if (m.type() === "error") problems.push(m.text());
   });
   await createAnalyzedJob(page);
-  await page.goto("/skills");
+  await openMap(page);
   await expect(peak(page, "React")).toHaveAccessibleName("React，未評估");
   expect(await rings(page)).toEqual([0, 0, 0, 0]);
+  const land = await page.locator(".skill-map [data-land]").evaluate((el) => (el as SVGGraphicsElement).getBBox().width);
+  expect(land).toBeGreaterThan(800);
+  await expect(page.locator(".skill-map").getByText("前端", { exact: true })).toBeVisible();
 
   // 全程只用鍵盤：整張地圖只佔一個 Tab，方向鍵換技能
   await page.getByRole("radio", { checked: true }).focus();
@@ -54,6 +62,8 @@ test("職缺要求的技能是空心點；選了程度山就長高，重新整�
   await page.keyboard.press("Enter");
   await expect(peak(page, "React")).toHaveAccessibleName("React，能實作");
   await expect.poll(() => rings(page)).toEqual([1, 1, 1, 0]);
+  // 圈不能被海岸線裁掉，靠海的山也要數得出程度
+  expect(await page.locator(".skill-map [data-contour]").evaluateAll((els) => els.filter((el) => el.closest("[clip-path]")).length)).toBe(0);
 
   await page.reload();
   await expect(peak(page, "React")).toHaveAccessibleName("React，能實作");
@@ -65,7 +75,7 @@ test("職缺要求的技能是空心點；選了程度山就長高，重新整�
 test("評估後多出相關技能時，原有的技能留在原地", async ({ page }) => {
   // Docker 有知識頁，評估後才會帶出和它相關的知識
   await ensureKnowledgePage(page, "Docker", "docker");
-  await page.goto("/skills");
+  await openMap(page);
   const spots = () => page.locator(".skill-map [role=radio]").evaluateAll((els) => Object.fromEntries(els.map((el) => [el.textContent, (el as HTMLElement).style.cssText])));
   const before = await spots();
   await peak(page, "Docker").click();
@@ -75,7 +85,7 @@ test("評估後多出相關技能時，原有的技能留在原地", async ({ pa
 });
 
 test("沒點過任何山就改程度：說明留在同一項；連續點選以最後一次為準", async ({ page }) => {
-  await page.goto("/skills");
+  await openMap(page);
   let saved = 0;
   page.on("requestfinished", (request) => {
     if (request.method() === "POST" && request.url().endsWith("/skills")) saved++;
@@ -93,7 +103,7 @@ test("沒點過任何山就改程度：說明留在同一項；連續點選以�
 });
 
 test("存檔時斷線：程度退回原本的，並在同一項顯示原因", async ({ page, context }) => {
-  await page.goto("/skills");
+  await openMap(page);
   await peak(page, "React").click();
   await context.setOffline(true);
   await levels(page, "React").getByRole("button", { name: "4 能獨立應用" }).click();
@@ -103,7 +113,7 @@ test("存檔時斷線：程度退回原本的，並在同一項顯示原因", as
 });
 
 test("連點兩次，第一次失敗、第二次成功：不留下失敗的訊息", async ({ page }) => {
-  await page.goto("/skills");
+  await openMap(page);
   await peak(page, "React").click();
   // 扣住兩次存檔，自己決定什麼時候失敗、什麼時候放行
   const held: { fail: () => Promise<void>; pass: () => Promise<void> }[] = [];
@@ -126,7 +136,7 @@ test("連點兩次，第一次失敗、第二次成功：不留下失敗的訊�
 });
 
 test("方向鍵依序換技能、頭尾相接；Tab 一次就離開地圖；不攔 Alt 組合鍵", async ({ page }) => {
-  await page.goto("/skills");
+  await openMap(page);
   const all = page.locator(".skill-map [role=radio]");
   const last = (await all.count()) - 1;
   await page.getByRole("radio", { checked: true }).focus();
@@ -151,8 +161,8 @@ const uncovered = (target: Locator) =>
     return [box.top + 2, box.bottom - 2].every((y) => el.contains(document.elementFromPoint(box.left + box.width / 2, y)));
   });
 
-test("平板寬度用 Tab 進地圖，焦點不會被底部的說明蓋住", async ({ page }) => {
-  await page.goto("/skills");
+test("1100px 寬用 Tab 進地圖，焦點不會被底部的說明蓋住", async ({ page }) => {
+  await openMap(page);
   const current = page.getByRole("radio", { checked: true });
   // 調整視窗高度，讓選取的山剛好落在固定的說明底下
   const middle = await current.evaluate((el) => el.getBoundingClientRect().top + window.scrollY + 22);
@@ -167,7 +177,7 @@ test("平板寬度用 Tab 進地圖，焦點不會被底部的說明蓋住", asy
 for (const [name, width, height] of [["桌機矮視窗", 1366, 540], ["手機橫向", 844, 390]] as const) {
   test(`${name}：點任何一座山，山和程度按鈕都在畫面裡`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto("/skills");
+    await openMap(page);
     const all = page.locator(".skill-map [role=radio]");
     for (const index of [0, (await all.count()) - 1]) {
       await all.nth(index).dispatchEvent("click");
@@ -179,15 +189,17 @@ for (const [name, width, height] of [["桌機矮視窗", 1366, 540], ["手機橫
 
 test("視窗矮到說明不固定時，點了山會把程度按鈕捲進畫面", async ({ page }) => {
   await page.setViewportSize({ width: 700, height: 340 });
-  await page.goto("/skills");
+  await openMap(page);
   await page.locator(".skill-map [role=radio]").first().dispatchEvent("click");
   await expect(page.getByRole("group", { name: /在地圖上的程度/ })).toBeInViewport({ ratio: 1 });
 });
 
 for (const [name, width, height] of [["桌機矮視窗", 1366, 540], ["說明不固定的矮視窗", 700, 340]] as const) {
   test(`${name}：用方向鍵換技能，取得焦點的山一直在畫面裡`, async ({ page }) => {
+    // 關掉捲動動畫，山只是短暫經過畫面時才不會被當成通過
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width, height });
-    await page.goto("/skills");
+    await openMap(page);
     const all = page.locator(".skill-map [role=radio]");
     const last = (await all.count()) - 1;
     await page.getByRole("radio", { checked: true }).focus();
@@ -197,6 +209,14 @@ for (const [name, width, height] of [["桌機矮視窗", 1366, 540], ["說明不
       await expect(all.nth(index)).toBeFocused();
       await expect.poll(() => uncovered(all.nth(index))).toBe(true);
     }
+    // 焦點還在山上時按 Enter 或空白鍵，畫面不能跳去說明而看不到焦點
+    for (const key of ["Enter", "Space"]) {
+      await page.keyboard.press("Home");
+      await page.keyboard.press(key);
+      await page.waitForTimeout(200);
+      await expect(all.first()).toBeFocused();
+      expect(await uncovered(all.first())).toBe(true);
+    }
   });
 }
 
@@ -204,7 +224,7 @@ test.describe("筆電高度", () => {
   test.use({ viewport: { width: 1366, height: 700 } });
 
   test("點最上面的山，說明看得到，山也還在畫面裡", async ({ page }) => {
-    await page.goto("/skills");
+    await openMap(page);
     const names = await page.locator(".skill-map [role=radio]").evaluateAll((els) => els.sort((a, b) => parseFloat((a as HTMLElement).style.top) - parseFloat((b as HTMLElement).style.top)).map((el) => el.textContent!));
     await peak(page, names[0]).click();
     await page.waitForTimeout(600);
@@ -216,7 +236,7 @@ test.describe("筆電高度", () => {
 for (const width of [320, 768, 1024, 1280]) {
   test(`${width}px 寬：標籤互不重疊`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/skills");
+    await openMap(page);
     expect(await overlappingPeaks(page)).toEqual([]);
   });
 }
@@ -224,10 +244,22 @@ for (const width of [320, 768, 1024, 1280]) {
 test.describe("手機", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+  test("地圖比畫面寬：只有地圖左右滑動、整頁不會，一開始就看得到選取的山", async ({ page }) => {
+    await openMap(page);
+    const widths = await page.locator(".skill-map").evaluate((el) => ({ map: el.clientWidth, frame: el.parentElement!.clientWidth, page: document.documentElement.scrollWidth }));
+    expect(widths.map).toBeGreaterThan(widths.frame);
+    expect(widths.page).toBe(390);
+    const box = (await page.getByRole("radio", { checked: true }).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  });
+
   for (const width of [320, 390]) {
     test(`${width}px：點任何一座山，山和程度按鈕都在畫面裡，而且沒被頂欄或說明蓋住`, async ({ page }) => {
+      // 關掉捲動動畫：上一次還沒捲完就跳到頁面另一頭，Firefox 會略過這一次
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.setViewportSize({ width, height: 844 });
-      await page.goto("/skills");
+      await openMap(page);
       expect(await overlappingPeaks(page)).toEqual([]);
       const all = page.locator(".skill-map [role=radio]");
       const last = (await all.count()) - 1;
@@ -246,13 +278,13 @@ test.describe("減少動態", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
 
   test("山直接到位，不播放長高的過程", async ({ page }) => {
-    await page.goto("/skills");
+    await openMap(page);
     await peak(page, "Git").click();
     // 記下每次重畫時第一圈的形狀：直接到位只會變一次
     await page.evaluate(() => {
       const w = window as unknown as { draws: number };
       w.draws = 0;
-      new MutationObserver((records) => (w.draws += records.length)).observe(document.querySelector(".skill-map path")!, { attributes: true, attributeFilter: ["d"] });
+      new MutationObserver((records) => (w.draws += records.length)).observe(document.querySelector(".skill-map [data-contour]")!, { attributes: true, attributeFilter: ["d"] });
     });
     await levels(page, "Git").getByRole("button", { name: "4 能獨立應用" }).click();
     await expect.poll(async () => (await rings(page))[3]).toBe(1);
