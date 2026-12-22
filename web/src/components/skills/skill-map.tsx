@@ -48,7 +48,7 @@ export function SkillMap({ map }: { map: SkillMapData }) {
   // 由上到下、由左到右，方向鍵的順序才和畫面一致
   const ordered = [...nodes].sort((a, b) => pointOf.get(a.slug)!.y - pointOf.get(b.slug)!.y || pointOf.get(a.slug)!.x - pointOf.get(b.slug)!.x);
 
-  function select(index: number) {
+  function select(index: number, byKeyboard = false) {
     setSelectedSlug(ordered[index].slug);
     setError(null);
     const peak = peaksRef.current?.querySelectorAll<HTMLElement>("[role=radio]")[index];
@@ -56,7 +56,8 @@ export function SkillMap({ map }: { map: SkillMapData }) {
     // 說明固定在底部時，把山捲出來就好（scroll-margin 已留出說明的高度）。
     // 說明在旁邊（xl）或視窗太矮沒有固定時，可能有一截在畫面下方，要先讓程度按鈕看得到
     const panel = panelRef.current;
-    if (!panel) return;
+    // 用方向鍵時焦點在山上，一律露出山；程度按鈕按 Tab 過去時瀏覽器會自己捲
+    if (!panel || byKeyboard) return reveal(peak);
     const pinnedBelow = getComputedStyle(panel).position === "sticky" && !window.matchMedia("(min-width: 80rem)").matches;
     reveal(!pinnedBelow && panel.getBoundingClientRect().bottom > window.innerHeight + 1 ? panel : peak);
   }
@@ -68,7 +69,7 @@ export function SkillMap({ map }: { map: SkillMapData }) {
     const target = { ArrowRight: index + 1, ArrowDown: index + 1, ArrowLeft: index - 1, ArrowUp: index - 1, Home: 0, End: last }[event.key];
     if (target === undefined) return;
     event.preventDefault();
-    select(target < 0 ? last : target > last ? 0 : target);
+    select(target < 0 ? last : target > last ? 0 : target, true);
   }
 
   function setLevel(node: SkillMapNode, level: number) {
@@ -133,7 +134,7 @@ export function SkillMap({ map }: { map: SkillMapData }) {
                 onClick={() => select(i)}
                 onKeyDown={(e) => onPeakKeyDown(e, i)}
                 // 往上移 12px：圓點（不是整個按鈕）的中心落在山頂
-                className="group/peak absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-3 scroll-mt-24 scroll-mb-60 flex-col items-center justify-center gap-1 px-1 outline-none focus-visible:focus-ring xl:scroll-my-6"
+                className="group/peak absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-3 scroll-mt-24 scroll-mb-4 max-xl:[@media(min-height:24rem)]:scroll-mb-60 flex-col items-center justify-center gap-1 px-1 outline-none focus-visible:focus-ring xl:scroll-my-6"
                 style={position(pointOf.get(n.slug)!)}
               >
                 <span
@@ -179,7 +180,7 @@ export function SkillMap({ map }: { map: SkillMapData }) {
                 : "還沒評估。"
             : `${levelLabel(selected.level)}：${SKILL_LEVEL_HINTS[selected.level as keyof typeof SKILL_LEVEL_HINTS]}。`}
         </p>
-        <div role="group" aria-label={`${selected.name} 在地圖上的程度`} className="mt-2 grid grid-cols-5 border border-border bg-card xl:mt-3 xl:grid-cols-1">
+        <div role="group" aria-label={`${selected.name} 在地圖上的程度`} data-saving={drafts.has(selected.slug) || undefined} className="mt-2 grid grid-cols-5 border border-border bg-card xl:mt-3 xl:grid-cols-1">
           {SKILL_LEVELS.map((l) => (
             <button
               key={l}

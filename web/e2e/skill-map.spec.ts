@@ -117,11 +117,10 @@ test("連點兩次，第一次失敗、第二次成功：不留下失敗的訊�
   await expect.poll(() => held.length).toBe(1);
   await held[0].fail();
   await expect.poll(() => held.length).toBe(2);
-  const saved = page.waitForResponse((res) => res.request().method() === "POST" && res.url().endsWith("/skills"));
+  await expect(levels(page, "React")).toHaveAttribute("data-saving", "true");
   await held[1].pass();
-  await (await saved).finished();
-  // 兩次的結果會一起套用；等畫面更新完再看，訊息不能留下來
-  await page.waitForTimeout(500);
+  // 兩次的結果和「存檔中」的標記會一起更新；標記消失後，訊息不能留下來
+  await expect(levels(page, "React")).not.toHaveAttribute("data-saving");
   await expect(message).toHaveCount(0);
   await expect(peak(page, "React")).toHaveAccessibleName("React，能實作");
 });
@@ -184,6 +183,22 @@ test("視窗矮到說明不固定時，點了山會把程度按鈕捲進畫面",
   await page.locator(".skill-map [role=radio]").first().dispatchEvent("click");
   await expect(page.getByRole("group", { name: /在地圖上的程度/ })).toBeInViewport({ ratio: 1 });
 });
+
+for (const [name, width, height] of [["桌機矮視窗", 1366, 540], ["說明不固定的矮視窗", 700, 340]] as const) {
+  test(`${name}：用方向鍵換技能，取得焦點的山一直在畫面裡`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/skills");
+    const all = page.locator(".skill-map [role=radio]");
+    const last = (await all.count()) - 1;
+    await page.getByRole("radio", { checked: true }).focus();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    for (const [key, index] of [["End", last], ["Home", 0], ["ArrowDown", 1], ["ArrowUp", 0], ["ArrowUp", last]] as const) {
+      await page.keyboard.press(key);
+      await expect(all.nth(index)).toBeFocused();
+      await expect.poll(() => uncovered(all.nth(index))).toBe(true);
+    }
+  });
+}
 
 test.describe("筆電高度", () => {
   test.use({ viewport: { width: 1366, height: 700 } });
