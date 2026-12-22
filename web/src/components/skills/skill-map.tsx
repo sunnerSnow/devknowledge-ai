@@ -11,6 +11,8 @@ import { buildKernel, contourPaths, layoutPoints, layoutRegions, type MapPoint, 
 import { cn } from "@/lib/utils";
 
 const position = (p: { x: number; y: number }) => ({ left: `${(p.x * 100).toFixed(2)}%`, top: `${(p.y * 100).toFixed(2)}%` });
+/** 被頂欄或固定的說明遮住時捲出來；留多少距離由元素自己的 scroll-margin 決定 */
+const reveal = (el: HTMLElement | null | undefined) => el?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
 const GROW_MS = 900;
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -33,6 +35,7 @@ export function SkillMap({ map }: { map: SkillMapData }) {
   const [error, setError] = useState<{ slug: string; message: string } | null>(null);
   /** 送出中的程度（slug → 最後一次選的）：先畫出來，伺服器回來後清掉，改看 props */
   const [drafts, setDrafts] = useState<ReadonlyMap<string, { level: number }>>(() => new Map());
+  const peaksRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   // 沒有空位的相關技能這次先不畫，下次開啟頁面重新排版時會出現
@@ -42,11 +45,30 @@ export function SkillMap({ map }: { map: SkillMapData }) {
   const selected = nodes.find((n) => n.slug === selectedSlug) ?? summit;
   const [origin] = useState(() => pointOf.get(summit.slug));
 
-  function select(slug: string) {
-    setSelectedSlug(slug);
+  // 由上到下、由左到右，方向鍵的順序才和畫面一致
+  const ordered = [...nodes].sort((a, b) => pointOf.get(a.slug)!.y - pointOf.get(b.slug)!.y || pointOf.get(a.slug)!.x - pointOf.get(b.slug)!.x);
+
+  function select(index: number) {
+    setSelectedSlug(ordered[index].slug);
     setError(null);
-    // 手機上說明在地圖下面，點了之後要看得到；桌機的說明固定在畫面裡，不會動
-    panelRef.current?.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    const peak = peaksRef.current?.querySelectorAll<HTMLElement>("[role=radio]")[index];
+    peak?.focus({ preventScroll: true });
+    // 說明固定在底部時，把山捲出來就好（scroll-margin 已留出說明的高度）。
+    // 說明在旁邊（xl）或視窗太矮沒有固定時，可能有一截在畫面下方，要先讓程度按鈕看得到
+    const panel = panelRef.current;
+    if (!panel) return;
+    const pinnedBelow = getComputedStyle(panel).position === "sticky" && !window.matchMedia("(min-width: 80rem)").matches;
+    reveal(!pinnedBelow && panel.getBoundingClientRect().bottom > window.innerHeight + 1 ? panel : peak);
+  }
+
+  function onPeakKeyDown(event: React.KeyboardEvent, index: number) {
+    // Alt+← 是瀏覽器的上一頁，帶修飾鍵的組合都不攔
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const last = ordered.length - 1;
+    const target = { ArrowRight: index + 1, ArrowDown: index + 1, ArrowLeft: index - 1, ArrowUp: index - 1, Home: 0, End: last }[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    select(target < 0 ? last : target > last ? 0 : target);
   }
 
   function setLevel(node: SkillMapNode, level: number) {
@@ -68,7 +90,8 @@ export function SkillMap({ map }: { map: SkillMapData }) {
       startTransition(() => {
         // 送出期間又選了別的程度時，留著比較新的那個
         setDrafts((all) => (all.get(node.slug) === draft ? new Map([...all].filter(([slug]) => slug !== node.slug)) : all));
-        if (message) setError({ slug: node.slug, message });
+        // 後來存成功時，要清掉前一次失敗的訊息
+        setError((current) => (message ? { slug: node.slug, message } : current?.slug === node.slug ? null : current));
       });
     });
   }
@@ -76,56 +99,78 @@ export function SkillMap({ map }: { map: SkillMapData }) {
   const assessed = nodes.filter((n) => n.level !== null).length;
 
   return (
-    <section aria-labelledby="skill-map-title" className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_15rem] xl:gap-10">
+    <section aria-labelledby="skill-map-title" className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_15rem] xl:gap-x-10">
       <h2 id="skill-map-title" className="sr-only">
         地圖：{assessed} 項已評估，{nodes.length - assessed} 項未評估
       </h2>
       <div
-        className="skill-map relative mt-6 mb-10 h-(--map-height) xl:mb-16 xl:h-[max(38rem,var(--map-height))]"
+        className="skill-map relative mt-6 mb-10 h-(--map-height) xl:mb-12 xl:h-[max(38rem,var(--map-height))]"
         style={{ "--map-height": `${mobileMapHeight(map.nodes.length)}px`, "--map-x": `${(origin?.x ?? 0.5) * 100}%`, "--map-y": `${(origin?.y ?? 0.5) * 100}%` } as React.CSSProperties}
       >
         <Terrain count={map.nodes.length} nodes={nodes} points={points} links={map.links} selected={selected.slug} />
-        {/* 分類的地名只是方位；同樣的資訊在右側說明裡 */}
+        {/* 分類的地名只是方位；同樣的資訊在說明裡 */}
         {regions.map((r) => (
           <span
             key={r.category}
             aria-hidden="true"
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 font-display text-sm tracking-[0.16em] whitespace-nowrap text-muted-foreground xl:text-lg"
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 map-halo text-xs tracking-[0.24em] whitespace-nowrap text-muted-foreground"
             style={position(r)}
           >
-            {r.category}
+            {CATEGORY_LABELS[r.category] ?? r.category}
           </span>
         ))}
-        <ul aria-label="地圖上的技能">
-          {nodes.map((n) => {
-            const p = pointOf.get(n.slug);
-            if (!p) return null;
+        <div ref={peaksRef} role="radiogroup" aria-label="地圖上的技能">
+          {ordered.map((n, i) => {
             const active = n.slug === selected.slug;
             return (
-              <li key={n.slug} className="absolute -translate-x-1/2 -translate-y-1/2" style={position(p)}>
-                <button
-                  type="button"
-                  aria-pressed={active}
-                  aria-label={`${n.name}，${levelLabel(n.level)}`}
-                  onClick={() => select(n.slug)}
-                  className="group/peak flex min-h-11 min-w-11 flex-col items-center justify-center gap-1 px-1 outline-none focus-visible:focus-ring"
+              <button
+                key={n.slug}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                aria-label={`${n.name}，${levelLabel(n.level)}`}
+                tabIndex={active ? 0 : -1}
+                onClick={() => select(i)}
+                onKeyDown={(e) => onPeakKeyDown(e, i)}
+                // 往上移 12px：圓點（不是整個按鈕）的中心落在山頂
+                className="group/peak absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-3 scroll-mt-24 scroll-mb-60 flex-col items-center justify-center gap-1 px-1 outline-none focus-visible:focus-ring xl:scroll-my-6"
+                style={position(pointOf.get(n.slug)!)}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn("size-2 rounded-full border border-primary transition-transform group-hover/peak:scale-150", n.level === null ? "bg-background" : "bg-primary", active && "scale-150")}
+                />
+                <span
+                  className={cn(
+                    "max-w-[22vw] truncate px-1 text-xs leading-4 tracking-[0.04em] transition-colors sm:max-w-32",
+                    active ? "bg-primary font-medium text-primary-foreground" : "map-halo text-foreground group-hover/peak:text-primary",
+                  )}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={cn("size-2 rounded-full border border-primary transition-transform group-hover/peak:scale-150", n.level === null ? "bg-background" : "bg-primary", active && "scale-150")}
-                  />
-                  <span className={cn("max-w-[22vw] truncate sm:max-w-32 text-xs leading-4 tracking-[0.04em]", active ? "font-medium text-primary underline decoration-1 underline-offset-4" : n.level === null ? "text-muted-foreground" : "text-foreground")}>{n.name}</span>
-                </button>
-              </li>
+                  {n.name}
+                </span>
+              </button>
             );
           })}
-        </ul>
+        </div>
       </div>
 
-      <div ref={panelRef} className="scroll-mb-6 xl:sticky xl:bottom-6 xl:self-end">
-        <p className="text-xs tracking-[0.12em] text-muted-foreground">{CATEGORY_LABELS[selected.category ?? "General"] ?? selected.category}</p>
-        <p className="mt-1 text-xl font-medium tracking-[0.06em]">{selected.name}</p>
-        <p className="mt-2 text-xs leading-6 text-muted-foreground" aria-live="polite">
+      {/* 手機與平板：固定在畫面底部，改程度時看得到山長高；視窗太矮時不固定，免得擋住地圖 */}
+      <div
+        ref={panelRef}
+        className="bottom-0 z-10 scroll-mb-4 -mx-5 border-t border-border bg-background px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-10 sm:px-10 lg:-mx-16 lg:px-16 xl:bottom-6 xl:sticky xl:row-span-2 xl:mx-0 xl:self-end xl:border-0 xl:p-0 [@media(min-height:24rem)]:sticky"
+      >
+        <div className="flex items-baseline justify-between gap-4 xl:block">
+          <div className="flex min-w-0 items-baseline gap-3 xl:block">
+            <p className="truncate text-lg font-medium tracking-[0.06em] xl:text-xl xl:whitespace-normal">{selected.name}</p>
+            <p className="shrink-0 text-xs tracking-[0.12em] text-muted-foreground xl:mt-1">{CATEGORY_LABELS[selected.category ?? "General"] ?? selected.category}</p>
+          </div>
+          {selected.knowledgeSlug ? (
+            <Link href={`/knowledge/${encodeURIComponent(selected.knowledgeSlug)}`} aria-label={`讀 ${selected.name} 的知識頁`} className="tap dotted-underline shrink-0 text-sm tracking-[0.1em] text-primary xl:mt-3 xl:inline-block">
+              讀知識頁
+            </Link>
+          ) : null}
+        </div>
+        <p className="text-xs leading-6 text-muted-foreground xl:mt-3 xl:min-h-12" aria-live="polite">
           {selected.level === null
             ? selected.source === "job"
               ? "職缺要求這項技能，你還沒評估。"
@@ -134,7 +179,7 @@ export function SkillMap({ map }: { map: SkillMapData }) {
                 : "還沒評估。"
             : `${levelLabel(selected.level)}：${SKILL_LEVEL_HINTS[selected.level as keyof typeof SKILL_LEVEL_HINTS]}。`}
         </p>
-        <div role="group" aria-label={`${selected.name} 在地圖上的程度`} className="mt-4 grid grid-cols-5 border border-border bg-card xl:grid-cols-1">
+        <div role="group" aria-label={`${selected.name} 在地圖上的程度`} className="mt-2 grid grid-cols-5 border border-border bg-card xl:mt-3 xl:grid-cols-1">
           {SKILL_LEVELS.map((l) => (
             <button
               key={l}
@@ -143,11 +188,11 @@ export function SkillMap({ map }: { map: SkillMapData }) {
               aria-label={`${l} ${SKILL_LEVEL_LABELS[l]}`}
               onClick={() => setLevel(selected, l)}
               className={cn(
-                "flex min-h-11 flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-center transition-colors outline-none focus-visible:z-10 focus-visible:focus-ring xl:flex-row xl:justify-start xl:gap-3 xl:px-4",
+                "flex min-h-11 flex-col items-center justify-center gap-1 px-1 py-1.5 text-center transition-colors outline-none focus-visible:z-10 focus-visible:focus-ring xl:flex-row xl:justify-start xl:gap-3 xl:px-4",
                 selected.level === l ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary",
               )}
             >
-              <span className="font-display text-lg leading-none lining-nums">{l}</span>
+              <Rings level={l} className={selected.level === l ? undefined : "text-primary"} />
               <span className="text-[11px] leading-4 tracking-[0.02em] xl:text-sm xl:tracking-[0.08em]">{SKILL_LEVEL_LABELS[l]}</span>
             </button>
           ))}
@@ -157,16 +202,42 @@ export function SkillMap({ map }: { map: SkillMapData }) {
             {error.message}
           </p>
         ) : null}
-        {selected.knowledgeSlug ? (
-          <Link href={`/knowledge/${encodeURIComponent(selected.knowledgeSlug)}`} className="tap dotted-underline mt-5 inline-block text-sm tracking-[0.1em] text-primary">
-            讀 {selected.name} 的知識頁
-          </Link>
-        ) : null}
-        <p className="mt-5 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">一圈等高線是一級。空心點還沒評估，虛線是知識之間的關聯。</p>
       </div>
+
+      <ul aria-label="圖例" className="flex flex-wrap gap-x-6 gap-y-2 pt-5 text-xs leading-5 text-muted-foreground xl:pt-0">
+        <li className="flex items-center gap-2">
+          <Rings level={2} className="text-primary" />
+          一圈是一級
+        </li>
+        <li className="flex items-center gap-2">
+          <Rings level={null} className="text-primary" />
+          還沒評估
+        </li>
+        <li className="flex items-center gap-2">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 text-primary">
+            <path d="M1 12H23" stroke="currentColor" strokeWidth="1.2" strokeDasharray="2 4" />
+          </svg>
+          知識之間的關聯
+        </li>
+      </ul>
     </section>
   );
 }
+
+/** 程度的小圖示：幾級就有幾圈，和地圖上的山同一種讀法；null 是還沒評估的空心點 */
+function Rings({ level, className }: { level: number | null; className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" className={cn("size-6 shrink-0", className)}>
+      <circle cx="12" cy="12" r={level === null ? 3.5 : 1.5} fill={level === null ? "none" : "currentColor"} strokeWidth={level === null ? 1 : 0} />
+      {Array.from({ length: level ?? 0 }, (_, i) => (
+        <circle key={i} cx="12" cy="12" r={4 + i * 2.5} strokeWidth="0.9" />
+      ))}
+    </svg>
+  );
+}
+
+/** 每升一級，底色加深多少：越高的地方越深，不數圈數也看得出高低 */
+const TINTS = [0.05, 0.06, 0.08, 0.1];
 
 /** 等高線與關聯線。程度改變時，山從原本的高度長（或降）到新的高度 */
 function Terrain({ count, nodes, points, links, selected }: { count: number; nodes: SkillMapNode[]; points: MapPoint[]; links: SkillMapData["links"]; selected: string }) {
@@ -187,7 +258,7 @@ function Terrain({ count, nodes, points, links, selected }: { count: number; nod
   return (
     <svg aria-hidden="true" viewBox="0 0 1000 1000" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible text-primary">
       {paths.map((d, i) => (
-        <path key={i} d={d} fill="currentColor" fillOpacity={0.055} fillRule="evenodd" stroke="currentColor" strokeWidth={i === 0 ? 1.5 : 1.1} vectorEffect="non-scaling-stroke" suppressHydrationWarning />
+        <path key={i} d={d} fill="currentColor" fillOpacity={TINTS[i]} fillRule="evenodd" stroke="currentColor" strokeWidth={i === 0 ? 1.5 : 1.1} vectorEffect="non-scaling-stroke" suppressHydrationWarning />
       ))}
       {links.map((l) => {
         const a = pointOf.get(l.from);

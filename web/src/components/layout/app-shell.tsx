@@ -37,7 +37,8 @@ export function AppShell({ userLabel, localMode, aiProvider, logout, children }:
         <p className="border-b border-border px-4 py-1.5 text-center text-xs tracking-[0.1em] text-muted-foreground">AI provider 目前是 mock：知識頁是固定範例內容，不是真的 AI 產生。</p>
       ) : null}
 
-      <div className="flex flex-1">
+      {/* 導覽和內容整組置中（18rem 導覽＋內距＋80rem 內容）：螢幕再寬，兩者的距離也不變 */}
+      <div className="mx-auto flex w-full max-w-[106rem] flex-1">
         <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col px-8 py-12 lg:flex">
           <Link href="/" className="tap inline-flex outline-none focus-visible:focus-ring">
             <Brand />
@@ -74,7 +75,7 @@ export function AppShell({ userLabel, localMode, aiProvider, logout, children }:
             </Sheet>
           </header>
           <main id="main-content" tabIndex={-1} className="scroll-mt-20 lg:scroll-mt-0 w-full flex-1 px-5 py-10 outline-none sm:px-10 lg:px-16 lg:py-14">
-            <div className="mx-auto w-full max-w-5xl">{children}</div>
+            <div className="w-full max-w-7xl">{children}</div>
           </main>
         </div>
       </div>

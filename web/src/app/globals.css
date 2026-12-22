@@ -61,7 +61,7 @@
  */
 :root {
   --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Cormorant Garamond", "Times New Roman", Georgia, serif;
+  --font-display: "Cormorant Garamond", "Times New Roman", Georgia, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", serif;
   --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
   --background: #f0f9f9;
   --foreground: #4e4e4e;
@@ -212,6 +212,16 @@
 @utility vertical-text {
   writing-mode: vertical-rl;
   text-orientation: mixed;
+}
+
+/* 地圖上的文字：周圍留一圈背景色，等高線經過時不會劃過字（地圖製圖的慣用做法，不是裝飾用的陰影） */
+@utility map-halo {
+  text-shadow:
+    0 0 2px var(--background),
+    0 0 2px var(--background),
+    0 0 3px var(--background),
+    0 0 3px var(--background),
+    0 0 4px var(--background);
 }
 
 /* 技能地圖的進場：從最高的那座山往外展開（減少動態時由上面的全域規則直接到位） */
