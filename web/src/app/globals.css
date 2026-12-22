@@ -214,6 +214,19 @@
   text-orientation: mixed;
 }
 
+/* 技能地圖的進場：從最高的那座山往外展開（減少動態時由上面的全域規則直接到位） */
+.skill-map {
+  animation: skill-map-unfold 1.4s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@keyframes skill-map-unfold {
+  from {
+    clip-path: circle(0% at var(--map-x) var(--map-y));
+  }
+  to {
+    clip-path: circle(150% at var(--map-x) var(--map-y));
+  }
+}
+
 /* 知識頁的 Markdown 內容 */
 .prose-dk {
   @apply text-[15px] leading-9 tracking-[0.1em] text-foreground;

@@ -113,3 +113,14 @@ test.describe("手機", () => {
     await expect(drawer).toHaveCount(0);
   });
 });
+
+test("手機上跳到主要內容後，第一段內容沒有被頂欄蓋住", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto("/settings");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
+  const header = await page.locator("header").first().boundingBox();
+  const heading = await page.getByRole("heading", { level: 1 }).boundingBox();
+  expect(heading!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+});

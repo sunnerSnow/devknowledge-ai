@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ProgressBadge } from "@/components/knowledge/progress-badge";
+import { SkillMap } from "@/components/skills/skill-map";
 import { AddSkillForm, DeleteSkillButton } from "@/components/skills/skill-controls";
 import { LevelSelect } from "@/components/skills/level-select";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -8,6 +9,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { requireUser } from "@/lib/auth/session";
 import { getDb } from "@/lib/db/client";
 import type { ProgressStatus } from "@/lib/db/schema";
+import { getSkillMap } from "@/lib/services/skill-map";
 import { listUserSkills, SKILL_CATEGORIES } from "@/lib/services/skills";
 import { EVIDENCE_LABELS } from "@/lib/skills/levels";
 import { cn } from "@/lib/utils";
@@ -20,7 +22,8 @@ export default async function SkillsPage({ searchParams }: PageProps<"/skills">)
   const user = await requireUser();
   const params = await searchParams;
   const category = typeof params.category === "string" && (SKILL_CATEGORIES as readonly string[]).includes(params.category) ? params.category : null;
-  const skills = await listUserSkills(await getDb(), user.id, { category });
+  const db = await getDb();
+  const [skills, map] = await Promise.all([listUserSkills(db, user.id, { category }), getSkillMap(db, user.id)]);
   const assessed = skills.filter((s) => s.level !== null).length;
 
   return (
@@ -30,6 +33,8 @@ export default async function SkillsPage({ searchParams }: PageProps<"/skills">)
         title="My Skills"
         description="你的技能與熟悉程度，來源是自評、測驗或實作紀錄。等級可以隨時手動調整；AI 的建議不會未經你確認就改動這裡。"
       />
+
+      {map.nodes.length ? <SkillMap map={map} /> : null}
 
       <nav aria-label="分類" className="flex flex-wrap gap-x-5 gap-y-2 text-sm tracking-[0.06em]">
         <Link href="/skills" className={cn("tap", category === null ? "dotted-underline text-foreground" : "text-muted-foreground hover:text-foreground")}>

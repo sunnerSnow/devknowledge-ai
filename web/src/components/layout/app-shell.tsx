@@ -73,7 +73,7 @@ export function AppShell({ userLabel, localMode, aiProvider, logout, children }:
               </SheetContent>
             </Sheet>
           </header>
-          <main id="main-content" tabIndex={-1} className="w-full flex-1 px-5 py-10 outline-none sm:px-10 lg:px-16 lg:py-14">
+          <main id="main-content" tabIndex={-1} className="scroll-mt-20 lg:scroll-mt-0 w-full flex-1 px-5 py-10 outline-none sm:px-10 lg:px-16 lg:py-14">
             <div className="mx-auto w-full max-w-5xl">{children}</div>
           </main>
         </div>

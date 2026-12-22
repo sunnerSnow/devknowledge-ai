@@ -112,8 +112,9 @@ scripts/seed-knowledge.ts npm run db:seed（四份範例知識頁）
 scripts/screenshots/    npm run screenshots（README 截圖，Playwright）
 src/lib/ai/               AiProvider 介面、providers/{gemini,mock}、prompts（版本化）、schemas（zod）、fixtures
 src/lib/knowledge/slug.ts 技術名詞 → slug（純函式）
-src/lib/services/         knowledge（搜尋、取得、生成、進度）、knowledge-quiz（知識頁小測驗批改）、jobs（職缺分析、差距與優先順序）、skills（使用者技能）、plans（學習計畫與任務）、practice（面試練習：出題、評估、複習、確認程度）、profiles、usage、rate-limit
+src/lib/services/         knowledge（搜尋、取得、生成、進度）、knowledge-quiz（知識頁小測驗批改）、jobs（職缺分析、差距與優先順序）、skills（使用者技能）、skill-map（技能地圖的點與關聯）、plans（學習計畫與任務）、practice（面試練習：出題、評估、複習、確認程度）、profiles、usage、rate-limit
 src/lib/skills/levels.ts  技能等級標籤與優先分數（純函式）
+src/lib/skills/terrain.ts 技能地圖的排版與等高線（純函式）
 src/lib/db/               Drizzle schema（dk 與 auth）、連線、withUser（RLS）、withService（共用資料）
 src/lib/auth/             Better Auth 設定（含忘記密碼、Email 驗證的寄信）、session、本機示範使用者
 src/lib/mail.ts           寄信抽象層：resend（HTTP API）／log／none

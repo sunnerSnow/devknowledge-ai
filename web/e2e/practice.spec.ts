@@ -27,7 +27,7 @@ test.describe("面試練習（Phase 4）", () => {
     await expect(page.locator('p[role="alert"]')).toHaveCount(0);
     const sessionUrl = page.url();
     await page.goto("/skills");
-    const dockerRow = page.locator("li", { hasText: "Docker" }).first();
+    const dockerRow = page.locator("li", { hasText: "Docker", has: page.getByLabel("程度") }).first();
     await expect(dockerRow).toBeVisible();
     await expect(dockerRow.getByLabel("程度")).toHaveValue("2");
     await page.goto(sessionUrl);
