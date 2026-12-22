@@ -241,6 +241,33 @@ for (const width of [320, 768, 1024, 1280]) {
   });
 }
 
+test("1024px 寬：捲軸被說明蓋住時，用說明列的按鈕也能看完整張地圖；放得下時沒有按鈕", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await openMap(page);
+  const frame = page.locator("[data-map-frame]");
+  const [left, right] = [page.getByRole("button", { name: "往左移動地圖" }), page.getByRole("button", { name: "往右移動地圖" })];
+  const rest = () => frame.evaluate((el) => ({ left: Math.round(el.scrollLeft), right: Math.round(el.scrollWidth - el.clientWidth - el.scrollLeft) }));
+  // 頁面在最上方、還沒往下捲，就看得到按鈕
+  await expect(right).toBeInViewport({ ratio: 1 });
+  const panToEnd = async (button: Locator) => {
+    for (let i = 0; i < 6 && (await button.getAttribute("aria-disabled")) === "false"; i++) {
+      await button.click();
+      await page.waitForTimeout(100);
+    }
+  };
+  await panToEnd(right);
+  expect((await rest()).right).toBeLessThanOrEqual(1);
+  await expect(right).toHaveAttribute("aria-disabled", "true");
+  await expect(left).toHaveAttribute("aria-disabled", "false");
+  await panToEnd(left);
+  expect((await rest()).left).toBe(0);
+  await expect(left).toHaveAttribute("aria-disabled", "true");
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(right).toHaveCount(0);
+});
+
 test.describe("手機", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -249,6 +276,8 @@ test.describe("手機", () => {
     const widths = await page.locator(".skill-map").evaluate((el) => ({ map: el.clientWidth, frame: el.parentElement!.clientWidth, page: document.documentElement.scrollWidth }));
     expect(widths.map).toBeGreaterThan(widths.frame);
     expect(widths.page).toBe(390);
+    // 觸控直接滑動，不放按鈕
+    await expect(page.getByRole("button", { name: "往右移動地圖" })).toBeHidden();
     const box = (await page.getByRole("radio", { checked: true }).boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(390);

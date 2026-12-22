@@ -106,7 +106,11 @@ function world() {
 }
 const cellAt = (x: number, y: number) => (x < 0 || y < 0 || x >= WORLD_WIDTH || y >= WORLD_HEIGHT ? -1 : Math.floor(y / LOOKUP) * LOOKUP_COLS + Math.floor(x / LOOKUP));
 const landAt = (x: number, y: number) => world().land[cellAt(x, y)] ?? SEA;
+/** 12 個方向；固定的表（不用 sin／cos），伺服器和瀏覽器算出來才會一樣 */
+const COMPASS: Pair[] = [[1, 0], [0.87, 0.5], [0.5, 0.87], [0, 1], [-0.5, 0.87], [-0.87, 0.5], [-1, 0], [-0.87, -0.5], [-0.5, -0.87], [0, -1], [0.5, -0.87], [0.87, -0.5]];
 const inGlobe = (x: number, y: number) => world().globe[cellAt(x, y)] === 1;
+/** 四級的山最外圈（半徑約 44px）整個在地球外框內 */
+const fitsGlobe = (x: number, y: number, u: number) => COMPASS.every(([dx, dy]) => inGlobe(x + dx * 46 * u, y + dy * 46 * u));
 /** 這個位置在哪個分類的領土上；海上是 null */
 export const regionAt = (x: number, y: number): string | null => REGION_NAMES[landAt(x, y) - 1] ?? null;
 
@@ -170,7 +174,7 @@ function place(items: LayoutItem[], previous: MapPoint[]): MapPoint[] | null {
           else if (nearX < ROOMY_W * u && nearY < ROOMY_H * u) cost += 2500;
           if (cost >= lowest) break;
         }
-        if (cost >= lowest) continue;
+        if (cost >= lowest || !fitsGlobe(x, y, u)) continue;
         lowest = cost;
         best = { slug: item.slug, x, y };
       }
@@ -235,8 +239,6 @@ export function layoutRegions(items: LayoutItem[], points: MapPoint[]): RegionLa
   return labels;
 }
 
-/** 12 個方向；固定的表（不用 sin／cos），伺服器和瀏覽器算出來才會一樣 */
-const COMPASS: Pair[] = [[1, 0], [0.87, 0.5], [0.5, 0.87], [0, 1], [-0.5, 0.87], [-0.87, 0.5], [-1, 0], [-0.87, -0.5], [-0.5, -0.87], [0, -1], [0.5, -0.87], [0.87, -0.5]];
 /** 山腳下是不是陸地：中心在陸地上，程度 1 那一圈也至少有四分之一在陸地上（碎島不算） */
 const onGround = (p: MapPoint, u: number) => landAt(p.x, p.y) !== SEA && COMPASS.filter(([dx, dy]) => landAt(p.x + dx * 21 * u, p.y + dy * 21 * u) !== SEA).length >= 3;
 

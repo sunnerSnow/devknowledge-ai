@@ -9,7 +9,7 @@ import { generateKnowledge } from "@/lib/services/knowledge";
 import { getSkillMap, MAP_MAX_UNASSESSED } from "@/lib/services/skill-map";
 import { SKILL_CATEGORIES, upsertUserSkill } from "@/lib/services/skills";
 import { buildKernel, contourPaths, isletPath, layoutPoints, layoutRegions, mapWidth, REGIONS, regionAt, surveyPath } from "@/lib/skills/terrain";
-import { LAND, WORLD_HEIGHT } from "@/lib/skills/world";
+import { GLOBE, LAND, WORLD_HEIGHT } from "@/lib/skills/world";
 import { createTestDb, createUser } from "./helpers/db";
 
 const loops = (path: string) => (path.match(/M/g) ?? []).length;
@@ -19,6 +19,12 @@ const overlaps = (points: { x: number; y: number }[], count: number) => {
   const px = mapWidth(count) / 1000;
   return points.flatMap((a, i) => points.slice(i + 1).filter((b) => Math.abs(a.x - b.x) * px < 115.9 && Math.abs(a.y - b.y) * px < 46.9)).length;
 };
+/** 點在不在多邊形內 */
+const contains = (ring: number[][], x: number, y: number) =>
+  ring.reduce((inside, [x1, y1], i) => {
+    const [x2, y2] = ring[(i + 1) % ring.length];
+    return y1 > y !== y2 > y && x < x1 + ((y - y1) / (y2 - y1)) * (x2 - x1) ? !inside : inside;
+  }, false);
 const kinds = (list: Record<string, string[]>) => Object.entries(list).flatMap(([category, slugs]) => slugs.map((slug) => ({ slug, category })));
 
 describe("地形", () => {
@@ -88,11 +94,6 @@ describe("排版", () => {
   });
 
   it("每座山腳下都是陸地：在海上或碎島上的有自己的小島", () => {
-    const contains = (ring: number[][], x: number, y: number) =>
-      ring.reduce((inside, [x1, y1], i) => {
-        const [x2, y2] = ring[(i + 1) % ring.length];
-        return y1 > y !== y2 > y && x < x1 + ((y - y1) / (y2 - y1)) * (x2 - x1) ? !inside : inside;
-      }, false);
     const land = LAND.map((ring) => ring.split(" ").map((p) => p.split(",").map(Number)));
     const sets = [...SKILL_CATEGORIES.map((category) => Array.from({ length: 6 }, (_, i) => ({ slug: `${category}-skill-${i}`, category: category as string }))), items(12), items(24), items(60)];
     for (const list of sets) {
@@ -104,6 +105,19 @@ describe("排版", () => {
         // 程度 1 那一圈的半徑約 21px
         const dry = (radius: number) => Array.from({ length: 24 }, (_, i) => (i * Math.PI) / 12).filter((a) => [...land, ...islets].some((ring) => contains(ring, p.x + Math.cos(a) * radius * u, p.y + Math.sin(a) * radius * u))).length / 24;
         expect([p.slug, dry(21) >= 0.15]).toEqual([p.slug, true]);
+      }
+    }
+  });
+
+  it("四級的山整座都在地球外框內，最外圈不會畫到外面", () => {
+    const globe = GLOBE.split(" ").map((p) => p.split(",").map(Number));
+    for (const n of [6, 12, 20, 40, 60]) {
+      for (const set of ["a", "b", "c"]) {
+        const points = layoutPoints(items(n).map((i) => ({ ...i, slug: `${set}-${i.slug}` })));
+        for (const p of points) {
+          const ends = [...contourPaths([buildKernel(p, n)], [4])[0].matchAll(/Q-?[\d.]+ -?[\d.]+ (-?[\d.]+) (-?[\d.]+)/g)];
+          expect([p.slug, ends.filter((m) => !contains(globe, Number(m[1]), Number(m[2]))).length]).toEqual([p.slug, 0]);
+        }
       }
     }
   });

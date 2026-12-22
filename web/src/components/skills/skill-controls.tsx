@@ -38,7 +38,7 @@ export function AddSkillForm() {
         技能名稱
       </label>
       <Input id="new-skill-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="技能名稱，例如 TypeScript" maxLength={80} required />
-      <select aria-label="程度" value={level} onChange={(e) => setLevel(e.target.value)} className="h-11 border border-border bg-card px-3 text-sm outline-none focus-visible:focus-ring">
+      <select aria-label="程度" value={level} onChange={(e) => setLevel(e.target.value)} className="h-11 border border-border bg-card px-3 text-sm outline-none focus-visible:focus-field">
         <option value="">未評估</option>
         {SKILL_LEVELS.map((l) => (
           <option key={l} value={l}>

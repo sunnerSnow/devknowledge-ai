@@ -49,7 +49,7 @@ export function AttemptControls({ sessionId, attemptId, topic, reviewFlag, confi
             value={level}
             disabled={pending}
             onChange={(e) => confirm(e.target.value)}
-            className="h-9 pointer-coarse:min-h-11 border border-input bg-background px-3 text-sm tracking-[0.04em] outline-none focus-visible:border-primary focus-visible:focus-ring"
+            className="h-9 pointer-coarse:min-h-11 border border-input bg-background px-3 text-sm tracking-[0.04em] outline-none focus-visible:focus-field"
           >
             <option value="">先不更新</option>
             {SKILL_LEVELS.map((l) => (

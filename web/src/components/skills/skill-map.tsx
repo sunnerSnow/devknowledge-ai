@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { startTransition, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -60,13 +61,31 @@ export function SkillMap({ map }: { map: SkillMapData }) {
   // 由上到下、由左到右，方向鍵的順序才和畫面一致
   const ordered = [...nodes].sort((a, b) => pointOf.get(a.slug)!.y - pointOf.get(b.slug)!.y || pointOf.get(a.slug)!.x - pointOf.get(b.slug)!.x);
 
-  // 地圖比畫面寬時（手機），一開始就停在選取的山那裡。只在掛上 DOM 時跑一次
-  const centerOnOrigin = useCallback(
+  const frameRef = useRef<HTMLDivElement>(null);
+  /** 地圖左右還有沒有內容；整張都放得下時兩邊都是 false */
+  const [more, setMore] = useState({ left: false, right: false });
+  const updateMore = useCallback((el: HTMLElement) => {
+    const left = el.scrollLeft > 1;
+    const right = el.scrollLeft < el.scrollWidth - el.clientWidth - 1;
+    setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
+  }, []);
+  // 掛上 DOM 時：地圖比畫面寬就停在選取的山那裡，並開始留意寬度變化（視窗縮放、技能變多）；卸載時停止
+  const attachFrame = useCallback(
     (el: HTMLDivElement | null) => {
-      if (el && origin) el.scrollLeft = (origin.x / WORLD_WIDTH) * el.scrollWidth - el.clientWidth / 2;
+      frameRef.current = el;
+      if (!el) return;
+      if (origin) el.scrollLeft = (origin.x / WORLD_WIDTH) * el.scrollWidth - el.clientWidth / 2;
+      const observer = new ResizeObserver(() => updateMore(el));
+      observer.observe(el);
+      observer.observe(el.firstElementChild!);
+      return () => observer.disconnect();
     },
-    [origin],
+    [origin, updateMore],
   );
+  function pan(direction: -1 | 1) {
+    const el = frameRef.current;
+    el?.scrollBy({ left: direction * el.clientWidth * 0.6, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  }
 
   function select(index: number, byKeyboard = false) {
     setSelectedSlug(ordered[index].slug);
@@ -125,7 +144,7 @@ export function SkillMap({ map }: { map: SkillMapData }) {
         地圖：{assessed} 項已評估，{nodes.length - assessed} 項未評估
       </h2>
       {/* 地圖比畫面寬時左右滑動；relative 讓裡面的絕對定位跟著捲 */}
-      <div ref={centerOnOrigin} data-map-frame className="relative -mx-5 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-3 sm:-mx-10 lg:mx-0">
+      <div ref={attachFrame} data-map-frame onScroll={(e) => updateMore(e.currentTarget)} className="relative -mx-5 overflow-x-auto overflow-y-hidden overscroll-x-contain pb-3 sm:-mx-10 lg:mx-0">
         <div
           className="skill-map relative w-full"
           style={
@@ -200,8 +219,8 @@ export function SkillMap({ map }: { map: SkillMapData }) {
         className="bottom-0 z-10 -mx-5 scroll-mb-4 border-t border-border bg-background px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-10 sm:px-10 lg:mx-0 lg:px-0 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] xl:items-center xl:gap-x-10 [@media(min-height:24rem)]:sticky"
       >
         <div className="min-w-0">
-          <div className="flex items-baseline justify-between gap-4 xl:justify-start">
-            <div className="flex min-w-0 items-baseline gap-3">
+          <div className="flex items-baseline gap-4">
+            <div className="flex min-w-0 items-baseline gap-3 max-xl:mr-auto">
               <p className="truncate text-lg font-medium tracking-[0.06em]">{selected.name}</p>
               <p className="shrink-0 text-xs tracking-[0.12em] text-muted-foreground">{CATEGORY_LABELS[selected.category ?? "General"] ?? selected.category}</p>
             </div>
@@ -209,6 +228,26 @@ export function SkillMap({ map }: { map: SkillMapData }) {
               <Link href={`/knowledge/${encodeURIComponent(selected.knowledgeSlug)}`} aria-label={`讀 ${selected.name} 的知識頁`} className="tap dotted-underline shrink-0 text-sm tracking-[0.1em] text-primary">
                 讀知識頁
               </Link>
+            ) : null}
+            {/* 用滑鼠時，地圖底部的捲軸可能被這塊說明蓋住，所以左右移動的按鈕放在這裡；觸控直接滑動 */}
+            {more.left || more.right ? (
+              <div role="group" aria-label="左右移動地圖" className="flex shrink-0 self-center xl:ml-auto pointer-coarse:hidden">
+                {([[-1, "往左移動地圖", more.left, ArrowLeft], [1, "往右移動地圖", more.right, ArrowRight]] as const).map(([direction, label, enabled, Icon]) => (
+                  <button
+                    key={direction}
+                    type="button"
+                    aria-label={label}
+                    // 給滑鼠用的。鍵盤用方向鍵換技能時地圖會跟著移動，不必多按兩次 Tab 才到程度按鈕
+                    tabIndex={-1}
+                    // 到底時用 aria-disabled：真的停用會讓點過的按鈕失去焦點
+                    aria-disabled={!enabled}
+                    onClick={() => pan(direction)}
+                    className="flex h-7 w-10 items-center justify-center text-primary transition-colors outline-none hover:bg-secondary focus-visible:focus-ring aria-disabled:cursor-default aria-disabled:opacity-35 aria-disabled:hover:bg-transparent"
+                  >
+                    <Icon className="size-4" aria-hidden="true" strokeWidth={1.5} />
+                  </button>
+                ))}
+              </div>
             ) : null}
           </div>
           <p className="text-xs leading-6 text-muted-foreground" aria-live="polite">

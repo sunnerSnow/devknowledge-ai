@@ -191,6 +191,16 @@
   outline-offset: 2px;
 }
 
+/* 有邊線的輸入框與下拉選單：外框蓋在原本的邊線上，不留空隙，才不會變成兩層框 */
+@utility focus-field {
+  outline: 2px solid var(--primary);
+  outline-offset: -1px;
+  /* 送出後焦點會跳到有錯的欄位，紅色不能被蓋掉 */
+  &[aria-invalid="true"] {
+    outline-color: var(--destructive);
+  }
+}
+
 /* 文字連結的點擊範圍：觸控裝置撐到 44px 高，滑鼠裝置維持原本的行高 */
 @utility tap {
   @media (pointer: coarse) {

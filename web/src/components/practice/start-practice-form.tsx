@@ -24,7 +24,7 @@ const MODE_LABELS: Record<PracticeMode, { label: string; hint: string }> = {
   coding: { label: "程式實作", hint: "只出程式題" },
 };
 
-const SELECT_CLASS = "h-11 w-full border border-input bg-background px-3.5 text-sm tracking-[0.06em] outline-none focus-visible:border-primary focus-visible:focus-ring";
+const SELECT_CLASS = "h-11 w-full border border-input bg-background px-3.5 text-sm tracking-[0.06em] outline-none focus-visible:focus-field";
 
 /**
  * 建立練習：選職缺（可不選）→ 選技能（職缺的技能清單或自己輸入）→ 題型與模式。
