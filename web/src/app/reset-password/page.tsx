@@ -22,10 +22,10 @@ export default async function ResetPasswordPage({ searchParams }: PageProps<"/re
         <p className="mt-6 text-sm leading-7 tracking-[0.06em] text-muted-foreground">這個連結不完整。請從信裡的連結重新開啟，或再申請一次重設密碼。</p>
       )}
       <p className="mt-6 flex gap-5 border-t border-border pt-4 text-xs tracking-[0.08em]">
-        <Link href="/forgot-password" className="dotted-underline text-primary">
+        <Link href="/forgot-password" className="tap dotted-underline text-primary">
           重新申請
         </Link>
-        <Link href="/login" className="dotted-underline text-primary">
+        <Link href="/login" className="tap dotted-underline text-primary">
           回到登入
         </Link>
       </p>

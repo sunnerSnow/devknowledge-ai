@@ -42,11 +42,11 @@ export default async function PlanDetailPage({ params }: PageProps<"/plans/[id]"
     <div className="grid gap-12">
       <header className="grid gap-6">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs tracking-[0.1em] text-muted-foreground">
-          <Link href="/plans" className="hover:dotted-underline">
+          <Link href="/plans" className="tap hover:dotted-underline">
             ← 全部計畫
           </Link>
           {plan.jobPostingId ? (
-            <Link href={`/jobs/${plan.jobPostingId}`} className="hover:dotted-underline">
+            <Link href={`/jobs/${plan.jobPostingId}`} className="tap hover:dotted-underline">
               職缺：{plan.jobTitle}
             </Link>
           ) : null}
@@ -74,7 +74,7 @@ export default async function PlanDetailPage({ params }: PageProps<"/plans/[id]"
       <section className="grid gap-10">
         <SectionHeader eyebrow="週次任務" title="Weeks" aside={<span className="text-muted-foreground">完成任務會回寫知識頁的學習狀態</span>} />
         {plan.weeks.map((w) => (
-          <section key={w.week} aria-labelledby={`week-${w.week}`} className={cn("grid gap-4", w.done && "opacity-70")}>
+          <section key={w.week} aria-labelledby={`week-${w.week}`} className="grid gap-4">
             <div className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
               <h3 id={`week-${w.week}`} className="flex items-baseline gap-3 text-lg font-medium tracking-[0.04em]">
                 <span className="text-xs tracking-[0.12em] text-muted-foreground tabular-nums">WEEK {String(w.week).padStart(2, "0")}</span>
@@ -97,7 +97,7 @@ export default async function PlanDetailPage({ params }: PageProps<"/plans/[id]"
                     <p className={cn("mt-2 text-base font-medium tracking-[0.02em]", t.status === "completed" && "line-through decoration-foreground/40", t.status === "skipped" && "text-muted-foreground")}>
                       {t.title}
                     </p>
-                    {t.description ? <p className="mt-1 text-[13px] leading-6 text-foreground/75">{t.description}</p> : null}
+                    {t.description ? <p className="mt-1 text-[13px] leading-6 text-muted-foreground">{t.description}</p> : null}
                     {t.verification ? (
                       <p className="mt-2 text-xs leading-5 text-muted-foreground">
                         <span className="font-medium text-foreground">驗證：</span>
@@ -105,7 +105,7 @@ export default async function PlanDetailPage({ params }: PageProps<"/plans/[id]"
                       </p>
                     ) : null}
                     {t.knowledge ? (
-                      <Link href={`/knowledge/${encodeURIComponent(t.knowledge.slug)}`} className="mt-2 inline-flex items-center gap-2 text-xs tracking-[0.06em] hover:dotted-underline">
+                      <Link href={`/knowledge/${encodeURIComponent(t.knowledge.slug)}`} className="tap mt-2 inline-flex items-center gap-2 text-xs tracking-[0.06em] hover:dotted-underline">
                         知識頁：{t.skillName ?? t.knowledge.slug}
                         {t.knowledge.status === "stub" ? <span className="text-muted-foreground">待建立</span> : <ProgressBadge status={t.knowledge.progress} />}
                       </Link>
@@ -127,7 +127,7 @@ export default async function PlanDetailPage({ params }: PageProps<"/plans/[id]"
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="panel px-5 py-4">
-      <p className="text-xs font-medium tracking-[0.1em] text-foreground/70">{label}</p>
+      <p className="text-xs font-medium tracking-[0.1em] text-muted-foreground">{label}</p>
       <p className="mt-1 font-display text-xl font-normal tabular-nums tracking-[0.02em]">{value}</p>
     </div>
   );

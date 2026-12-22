@@ -72,11 +72,11 @@ export default async function RouteDetailPage({ params, searchParams }: PageProp
     <div className="grid gap-12">
       <header className="grid gap-6">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs tracking-[0.1em] text-muted-foreground">
-          <Link href="/routes" className="hover:dotted-underline">
+          <Link href="/routes" className="tap hover:dotted-underline">
             ← 全部學習路線
           </Link>
           {route.jobPostingId ? (
-            <Link href={`/jobs/${route.jobPostingId}`} className="hover:dotted-underline">
+            <Link href={`/jobs/${route.jobPostingId}`} className="tap hover:dotted-underline">
               職缺：{route.jobTitle}
             </Link>
           ) : null}
@@ -174,7 +174,7 @@ export default async function RouteDetailPage({ params, searchParams }: PageProp
           <section className="grid gap-10">
             <SectionHeader eyebrow="每天的課程" title="Days" aside={<span className="text-muted-foreground">小測驗全對才解鎖下一課</span>} />
             {route.dayViews.map((d) => (
-              <section key={d.day} aria-labelledby={`day-${d.day}`} className={cn("grid gap-4", d.done && "opacity-70")}>
+              <section key={d.day} aria-labelledby={`day-${d.day}`} className="grid gap-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border pb-3">
                   <h3 id={`day-${d.day}`} className="flex flex-wrap items-baseline gap-3 text-lg font-medium tracking-[0.04em]">
                     <span className="text-xs tracking-[0.12em] text-muted-foreground tabular-nums">DAY {String(d.day).padStart(2, "0")}</span>
@@ -268,14 +268,14 @@ function LessonItem({ routeId, lesson }: { routeId: string; lesson: RouteLessonV
         </div>
         <p className={cn("mt-2 text-base font-medium tracking-[0.02em]", lesson.state === "locked" && "text-muted-foreground")}>
           {href ? (
-            <Link href={href} className="hover:dotted-underline">
+            <Link href={href} className="tap hover:dotted-underline">
               {lesson.topic}
             </Link>
           ) : (
             lesson.topic
           )}
         </p>
-        {lesson.goal ? <p className="mt-1 text-[13px] leading-6 text-foreground/75">{lesson.goal}</p> : null}
+        {lesson.goal ? <p className="mt-1 text-[13px] leading-6 text-muted-foreground">{lesson.goal}</p> : null}
       </div>
     </li>
   );
@@ -284,7 +284,7 @@ function LessonItem({ routeId, lesson }: { routeId: string; lesson: RouteLessonV
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="panel px-5 py-4">
-      <p className="text-xs font-medium tracking-[0.1em] text-foreground/70">{label}</p>
+      <p className="text-xs font-medium tracking-[0.1em] text-muted-foreground">{label}</p>
       <p className="mt-1 font-display text-xl font-normal tabular-nums tracking-[0.02em]">{value}</p>
     </div>
   );

@@ -56,11 +56,11 @@ export default async function PracticeSessionPage({ params, searchParams }: Page
     <div className="grid gap-14">
       <header className="grid gap-6">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs tracking-[0.1em] text-muted-foreground">
-          <Link href="/practice" className="hover:dotted-underline">
+          <Link href="/practice" className="tap hover:dotted-underline">
             ← 全部練習
           </Link>
           {session.jobPostingId ? (
-            <Link href={`/jobs/${session.jobPostingId}`} className="hover:dotted-underline">
+            <Link href={`/jobs/${session.jobPostingId}`} className="tap hover:dotted-underline">
               職缺：{session.jobTitle}
             </Link>
           ) : null}
@@ -78,7 +78,7 @@ export default async function PracticeSessionPage({ params, searchParams }: Page
               {session.knowledge ? (
                 <>
                   ・
-                  <Link href={`/knowledge/${encodeURIComponent(session.knowledge.slug)}`} className="hover:dotted-underline">
+                  <Link href={`/knowledge/${encodeURIComponent(session.knowledge.slug)}`} className="tap hover:dotted-underline">
                     知識頁
                   </Link>
                 </>
@@ -130,7 +130,7 @@ export default async function PracticeSessionPage({ params, searchParams }: Page
           )}
           {session.status === "active" && session.canAskMore ? <NextQuestionButton sessionId={session.id} label={session.questions.length ? "下一題" : "出題"} /> : null}
           {session.status === "active" && !session.canAskMore && session.questions.length ? (
-            <Link href="/practice" className="dotted-underline text-sm tracking-[0.1em] text-primary">
+            <Link href="/practice" className="tap dotted-underline text-sm tracking-[0.1em] text-primary">
               開始新的練習
             </Link>
           ) : null}

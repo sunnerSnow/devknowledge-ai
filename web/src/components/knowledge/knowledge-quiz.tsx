@@ -97,7 +97,7 @@ export function KnowledgeQuiz({ nodeId, slug, version, questions, initialAttempt
               </>
             )}
             {routeHref ? (
-              <Link href={routeHref} className="dotted-underline text-sm tracking-[0.1em] text-primary">
+              <Link href={routeHref} className="tap dotted-underline text-sm tracking-[0.1em] text-primary">
                 回到學習路線 →
               </Link>
             ) : null}

@@ -63,7 +63,7 @@ export default async function PracticePage({ searchParams }: PageProps<"/practic
                     {r.topic}・{QUESTION_TYPE_LABELS[r.questionType]}
                     {r.reviewFlag ? "・已加入複習" : ""}
                   </p>
-                  <Link href={`/practice/${r.sessionId}#q-${r.questionId}`} className="mt-1 block text-[15px] leading-7 tracking-[0.06em] hover:dotted-underline">
+                  <Link href={`/practice/${r.sessionId}#q-${r.questionId}`} className="tap mt-1 block text-[15px] leading-7 tracking-[0.06em] hover:dotted-underline">
                     {r.question}
                   </Link>
                 </div>

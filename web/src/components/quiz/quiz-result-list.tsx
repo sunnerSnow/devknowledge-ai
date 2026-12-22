@@ -45,7 +45,7 @@ export function QuizResultList({ items }: { items: (QuizAttemptItem & { tag?: st
             </div>
           ) : null}
           <details className="group border border-border bg-card" open={it.verdict !== "correct"}>
-            <summary className="cursor-pointer list-none px-4 py-2.5 text-sm tracking-[0.12em]">
+            <summary className="cursor-pointer list-none px-4 py-2.5 text-sm pointer-coarse:py-3 tracking-[0.12em]">
               標準答案 <span className="ml-2 text-xs text-muted-foreground group-open:hidden">展開</span>
             </summary>
             <div className="grid gap-3 border-t border-border px-4 py-3">

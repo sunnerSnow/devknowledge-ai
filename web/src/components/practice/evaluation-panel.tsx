@@ -89,7 +89,7 @@ export function EvaluationPanel({ attempt, referenceAnswer }: { attempt: Practic
           <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm tracking-[0.08em]">
             {f.related_nodes.map((n) => (
               <li key={n.name}>
-                <Link href={`/knowledge?q=${encodeURIComponent(n.name)}`} className="dotted-underline text-primary">
+                <Link href={`/knowledge?q=${encodeURIComponent(n.name)}`} className="tap dotted-underline text-primary">
                   {n.name}
                 </Link>
                 {n.slug === null ? <span className="ml-1 text-xs text-muted-foreground">（待建立）</span> : null}

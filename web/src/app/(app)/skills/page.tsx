@@ -32,11 +32,11 @@ export default async function SkillsPage({ searchParams }: PageProps<"/skills">)
       />
 
       <nav aria-label="分類" className="flex flex-wrap gap-x-5 gap-y-2 text-sm tracking-[0.06em]">
-        <Link href="/skills" className={cn(category === null ? "dotted-underline text-foreground" : "text-muted-foreground hover:text-foreground")}>
+        <Link href="/skills" className={cn("tap", category === null ? "dotted-underline text-foreground" : "text-muted-foreground hover:text-foreground")}>
           全部
         </Link>
         {SKILL_CATEGORIES.map((c) => (
-          <Link key={c} href={`/skills?category=${c}`} className={cn(category === c ? "dotted-underline text-foreground" : "text-muted-foreground hover:text-foreground")}>
+          <Link key={c} href={`/skills?category=${c}`} className={cn("tap", category === c ? "dotted-underline text-foreground" : "text-muted-foreground hover:text-foreground")}>
             {CATEGORY_LABELS[c] ?? c}
           </Link>
         ))}
@@ -53,7 +53,7 @@ export default async function SkillsPage({ searchParams }: PageProps<"/skills">)
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     {s.knowledge ? (
-                      <Link href={`/knowledge/${encodeURIComponent(s.knowledge.slug)}`} className="text-base font-medium tracking-[0.02em] hover:dotted-underline">
+                      <Link href={`/knowledge/${encodeURIComponent(s.knowledge.slug)}`} className="tap text-base font-medium tracking-[0.02em] hover:dotted-underline">
                         {s.skillName}
                       </Link>
                     ) : (
@@ -67,7 +67,7 @@ export default async function SkillsPage({ searchParams }: PageProps<"/skills">)
                     {s.jobCount ? `・${s.jobCount} 份職缺要求` : ""}
                     {s.goalWeight !== 1 ? `・目標權重 ${s.goalWeight}` : ""}
                   </p>
-                  {s.evidenceNote ? <p className="mt-1 text-xs leading-5 text-foreground/70">{s.evidenceNote}</p> : null}
+                  {s.evidenceNote ? <p className="mt-1 text-xs leading-5 text-muted-foreground">{s.evidenceNote}</p> : null}
                 </div>
                 <LevelSelect skillName={s.skillName} level={s.level} category={s.category} />
                 <span className="hidden md:block" />

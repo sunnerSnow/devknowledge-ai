@@ -25,7 +25,7 @@ export default async function VerifyEmailPage({ searchParams }: PageProps<"/veri
         <p className="mt-6 text-sm leading-7 tracking-[0.06em] text-muted-foreground">這個連結不完整。請從信裡的連結重新開啟；已登入的話可到設定頁重寄驗證信。</p>
       )}
       <p className="mt-6 border-t border-border pt-4 text-xs tracking-[0.08em]">
-        <Link href="/login" className="dotted-underline text-primary">
+        <Link href="/login" className="tap dotted-underline text-primary">
           回到登入
         </Link>
       </p>

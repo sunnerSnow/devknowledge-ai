@@ -33,7 +33,7 @@ export default async function PlansPage() {
           {archived.length ? (
             <section className="grid gap-4">
               <p className="section-sub">已封存</p>
-              <PlanList plans={archived} muted />
+              <PlanList plans={archived} />
             </section>
           ) : null}
         </>
@@ -42,7 +42,7 @@ export default async function PlansPage() {
   );
 }
 
-function PlanList({ plans, muted = false }: { plans: PlanSummary[]; muted?: boolean }) {
+function PlanList({ plans }: { plans: PlanSummary[] }) {
   if (!plans.length) return null;
   return (
     <ul className="grid gap-4 md:grid-cols-2">
@@ -51,7 +51,7 @@ function PlanList({ plans, muted = false }: { plans: PlanSummary[]; muted?: bool
         const pct = p.totalTasks ? Math.round((p.completedTasks / p.totalTasks) * 100) : 0;
         return (
           <li key={p.id} className="flex">
-            <Link href={`/plans/${p.id}`} className={`group flex flex-1 flex-col panel p-6 transition-colors hover:bg-card/70 ${muted ? "opacity-70" : ""}`}>
+            <Link href={`/plans/${p.id}`} className="group flex flex-1 flex-col panel p-6 transition-colors hover:bg-card/70">
               <div className="flex items-start justify-between gap-3 text-xs tracking-[0.1em] text-muted-foreground">
                 <span className="truncate">{p.jobTitle ?? "沒有對應職缺"}</span>
                 <span className="shrink-0">{STATUS_LABELS[p.status]}</span>

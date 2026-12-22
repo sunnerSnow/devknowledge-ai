@@ -13,7 +13,7 @@ export default function NotFound() {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <header className="mx-auto w-full max-w-6xl px-6 py-8 sm:px-10">
-        <Link href="/" className="inline-flex outline-none focus-visible:focus-ring" aria-label="回到總覽">
+        <Link href="/" className="tap inline-flex outline-none focus-visible:focus-ring" aria-label="回到總覽">
           <Brand />
         </Link>
       </header>

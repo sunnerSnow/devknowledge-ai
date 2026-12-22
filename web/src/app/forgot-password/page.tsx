@@ -23,7 +23,7 @@ export default async function ForgotPasswordPage() {
         <p className="mt-6 text-sm leading-7 tracking-[0.06em] text-muted-foreground">這個站還沒有設定寄信服務，暫時無法用 Email 重設密碼。請聯絡管理員。</p>
       )}
       <p className="mt-6 border-t border-border pt-4 text-xs tracking-[0.08em]">
-        <Link href="/login" className="dotted-underline text-primary">
+        <Link href="/login" className="tap dotted-underline text-primary">
           回到登入
         </Link>
       </p>

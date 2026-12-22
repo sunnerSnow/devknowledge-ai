@@ -37,7 +37,7 @@ export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
                 href={item.href}
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
-                className={cn("inline-flex flex-col gap-1 text-[15px] tracking-[0.14em] transition-colors outline-none focus-visible:focus-ring", active ? "text-primary" : "text-foreground hover:text-primary")}
+                className={cn("inline-flex flex-col justify-center gap-1 text-[15px] pointer-coarse:min-h-11 pointer-coarse:min-w-11 tracking-[0.14em] transition-colors outline-none focus-visible:focus-ring", active ? "text-primary" : "text-foreground hover:text-primary")}
               >
                 <span className={cn(active && "dotted-underline")}>
                   {item.hint}

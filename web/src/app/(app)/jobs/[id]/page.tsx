@@ -55,7 +55,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps<
     <div className="grid gap-12">
       <header className="grid gap-6">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs tracking-[0.1em] text-muted-foreground">
-          <Link href="/jobs" className="hover:dotted-underline">
+          <Link href="/jobs" className="tap hover:dotted-underline">
             ← 全部職缺
           </Link>
           {job.company ? <span>{job.company}</span> : null}
@@ -69,7 +69,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps<
             <p className="section-sub">職缺</p>
             <h1 className="mt-2 text-3xl leading-relaxed font-medium tracking-[0.12em] sm:text-4xl">{job.title}</h1>
             {job.sourceUrl ? (
-              <a href={job.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="mt-3 inline-block text-xs tracking-[0.06em] text-muted-foreground hover:dotted-underline">
+              <a href={job.sourceUrl} target="_blank" rel="noopener noreferrer nofollow" className="tap mt-3 inline-block text-xs tracking-[0.06em] text-muted-foreground hover:dotted-underline">
                 原始職缺連結 ↗
               </a>
             ) : null}
@@ -136,7 +136,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps<
                 ) : (
                   <p className="mt-3 text-sm text-muted-foreground">分析沒有列出面試重點。</p>
                 )}
-                <Link href={`/practice?job=${job.id}`} className="dotted-underline mt-5 inline-block text-sm tracking-[0.1em] text-primary">
+                <Link href={`/practice?job=${job.id}`} className="tap dotted-underline mt-5 inline-block text-sm tracking-[0.1em] text-primary">
                   用這份職缺的技能開始面試練習
                 </Link>
               </div>
@@ -156,7 +156,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps<
                     </div>
                     <p className="mt-3 text-lg font-medium tracking-[0.02em]">
                       {s.knowledge ? (
-                        <Link href={`/knowledge/${encodeURIComponent(s.knowledge.slug)}`} className="hover:dotted-underline">
+                        <Link href={`/knowledge/${encodeURIComponent(s.knowledge.slug)}`} className="tap hover:dotted-underline">
                           {s.skillName}
                         </Link>
                       ) : (
@@ -169,7 +169,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps<
                       ))}
                     </ul>
                     {s.knowledge?.status === "stub" ? (
-                      <Link href={`/knowledge/${encodeURIComponent(s.knowledge.slug)}`} className="mt-auto pt-4 text-xs tracking-[0.08em] dotted-underline">
+                      <Link href={`/knowledge/${encodeURIComponent(s.knowledge.slug)}`} className="tap mt-auto pt-4 text-xs tracking-[0.08em] dotted-underline">
                         用 AI 建立知識頁 →
                       </Link>
                     ) : null}
@@ -188,7 +188,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps<
                   <ul className="mt-2 grid gap-1 text-sm">
                     {plans.map((p) => (
                       <li key={p.id}>
-                        <Link href={`/plans/${p.id}`} className="hover:dotted-underline">
+                        <Link href={`/plans/${p.id}`} className="tap hover:dotted-underline">
                           {p.title}
                         </Link>
                         <span className="ml-2 text-xs text-muted-foreground">
@@ -221,7 +221,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps<
                   <ul className="grid gap-1 text-sm">
                     {routes.map((r) => (
                       <li key={r.id}>
-                        <Link href={`/routes/${r.id}`} className="hover:dotted-underline">
+                        <Link href={`/routes/${r.id}`} className="tap hover:dotted-underline">
                           {r.title}
                         </Link>
                         <span className="ml-2 text-xs text-muted-foreground">
@@ -251,7 +251,7 @@ export default async function JobDetailPage({ params, searchParams }: PageProps<
               <ul className="flex flex-wrap gap-2">
                 {linked.map((s) => (
                   <li key={s.id}>
-                    <Link href={`/knowledge/${encodeURIComponent(s.knowledge!.slug)}`} className="inline-flex items-center gap-2 border border-border bg-card px-3 py-1.5 text-sm hover:bg-card/70">
+                    <Link href={`/knowledge/${encodeURIComponent(s.knowledge!.slug)}`} className="tap inline-flex items-center gap-2 border border-border bg-card px-3 py-1.5 text-sm hover:bg-card/70">
                       {s.skillName}
                       {s.knowledge!.status === "stub" ? <span className="text-xs tracking-[0.1em] text-muted-foreground">待建立</span> : <ProgressBadge status={(s.knowledge!.progress as ProgressStatus | null) ?? null} />}
                     </Link>

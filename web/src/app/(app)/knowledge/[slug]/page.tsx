@@ -113,9 +113,9 @@ export default async function KnowledgeDetailPage({ params, searchParams }: Page
           <nav aria-label="章節" className="hidden lg:block">
             <ol className="sticky top-24 grid gap-2 text-[13px] tracking-[0.04em]">
               {sections.map((s, i) => (
-                <li key={s.id} className="flex gap-3">
+                <li key={s.id} className="flex items-baseline gap-3">
                   <span className="w-5 shrink-0 tabular-nums text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
-                  <a href={`#${s.id}`} className="text-foreground/70 hover:dotted-underline hover:text-foreground">
+                  <a href={`#${s.id}`} className="tap text-muted-foreground hover:dotted-underline hover:text-foreground">
                     {s.title}
                   </a>
                 </li>
@@ -186,11 +186,11 @@ function RouteBanner({ ctx, quiz }: { ctx: RouteLessonContext; quiz: "ready" | "
         </p>
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2 text-sm tracking-[0.08em]">
-        <Link href={`/routes/${ctx.routeId}`} className="hover:dotted-underline">
+        <Link href={`/routes/${ctx.routeId}`} className="tap hover:dotted-underline">
           ← 回到路線
         </Link>
         {passed && nextHref && ctx.next ? (
-          <Link href={nextHref} className="dotted-underline text-primary">
+          <Link href={nextHref} className="tap dotted-underline text-primary">
             下一課：{ctx.next.topic} →
           </Link>
         ) : null}

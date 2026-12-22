@@ -59,7 +59,7 @@ export function LevelSelect({
         onChange={(e) => onChange(e.target.value)}
         className={cn(
           // 選項文字很長，不限制寬度的話手機上會把整頁撐出畫面
-          "max-w-full rounded-full border border-border bg-card px-3 tracking-[0.02em] outline-none focus-visible:focus-ring disabled:opacity-60",
+          "max-w-full border border-border bg-card px-3 tracking-[0.02em] outline-none focus-visible:focus-ring pointer-coarse:min-h-11 disabled:opacity-60",
           size === "sm" ? "h-8 text-xs" : "h-10 text-sm",
           current === "" ? "text-muted-foreground" : "text-foreground",
         )}

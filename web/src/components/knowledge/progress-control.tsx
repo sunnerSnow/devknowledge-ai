@@ -45,7 +45,7 @@ export function ProgressControl({ nodeId, slug, status }: { nodeId: string; slug
               disabled={pending}
               onClick={() => choose(s)}
               className={cn(
-                "inline-flex items-center gap-1.5 px-4 py-2 text-[13px] tracking-[0.12em] transition-colors outline-none focus-visible:focus-ring disabled:opacity-60",
+                "inline-flex items-center gap-1.5 px-4 py-2 text-[13px] tracking-[0.12em] transition-colors outline-none focus-visible:focus-ring pointer-coarse:min-h-11 disabled:opacity-60",
                 active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary hover:text-primary-strong",
               )}
             >

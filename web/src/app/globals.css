@@ -153,6 +153,18 @@
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+  /* 系統設定減少動態時，抽屜、對話框等直接出現，不做位移與縮放。
+   * 用極短的時間而不是 none：Radix 要等 animationend 才會移除關閉中的元件。 */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 /* 白色面板：沒有邊框、沒有圓角、沒有陰影。
@@ -177,6 +189,15 @@
 @utility focus-ring {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+/* 文字連結的點擊範圍：觸控裝置撐到 44px 高，滑鼠裝置維持原本的行高 */
+@utility tap {
+  @media (pointer: coarse) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
 }
 
 /* 底線連結（導覽的目前頁、強調連結）：細的青藍底線 */

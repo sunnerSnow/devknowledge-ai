@@ -48,7 +48,7 @@ export default async function DashboardPage() {
         <ul className="flex flex-wrap gap-x-6 gap-y-2" aria-label="範例">
           {EXAMPLES.map((e) => (
             <li key={e}>
-              <Link href={`/knowledge?q=${encodeURIComponent(e)}`} className="dotted-underline text-sm tracking-[0.12em] text-primary outline-none focus-visible:focus-ring">
+              <Link href={`/knowledge?q=${encodeURIComponent(e)}`} className="tap dotted-underline text-sm tracking-[0.12em] text-primary outline-none focus-visible:focus-ring">
                 {e}
               </Link>
             </li>
@@ -75,7 +75,7 @@ export default async function DashboardPage() {
           <div className="flex items-center justify-between gap-4">
             <CtaButton href="/jobs/new">分析一份職缺</CtaButton>
             {activeJobs.length ? (
-              <Link href="/jobs" className="dotted-underline text-sm tracking-[0.12em] text-primary">
+              <Link href="/jobs" className="tap dotted-underline text-sm tracking-[0.12em] text-primary">
                 全部職缺
               </Link>
             ) : null}
@@ -95,7 +95,7 @@ export default async function DashboardPage() {
               開始練習
             </CtaButton>
             {practice.reviewCount ? (
-              <Link href="/practice" className="dotted-underline text-sm tracking-[0.12em] text-primary">
+              <Link href="/practice" className="tap dotted-underline text-sm tracking-[0.12em] text-primary">
                 複習清單
               </Link>
             ) : null}
@@ -110,7 +110,7 @@ export default async function DashboardPage() {
             title="This week"
             id="week-title"
             aside={
-              <Link href="/plans" className="dotted-underline text-primary">
+              <Link href="/plans" className="tap dotted-underline text-primary">
                 全部計畫
               </Link>
             }
@@ -124,7 +124,7 @@ export default async function DashboardPage() {
                     {w.completed}/{w.total} 完成
                   </span>
                 </div>
-                <Link href={`/plans/${w.planId}`} className="mt-4 text-lg font-medium tracking-[0.08em] hover:dotted-underline">
+                <Link href={`/plans/${w.planId}`} className="tap mt-4 text-lg font-medium tracking-[0.08em] hover:dotted-underline">
                   {w.planTitle}
                 </Link>
                 <div className="mt-4 h-1 w-full bg-secondary">
@@ -144,7 +144,7 @@ export default async function DashboardPage() {
           id="gaps-title"
           aside={
             activeJobs.length ? (
-              <Link href="/skills" className="dotted-underline text-primary">
+              <Link href="/skills" className="tap dotted-underline text-primary">
                 技能地圖
               </Link>
             ) : null
@@ -160,14 +160,14 @@ export default async function DashboardPage() {
                 </div>
                 <p className="mt-4 text-lg font-medium tracking-[0.08em]">
                   {g.knowledgeSlug ? (
-                    <Link href={`/knowledge/${encodeURIComponent(g.knowledgeSlug)}`} className="hover:dotted-underline">
+                    <Link href={`/knowledge/${encodeURIComponent(g.knowledgeSlug)}`} className="tap hover:dotted-underline">
                       {g.skillName}
                     </Link>
                   ) : (
                     g.skillName
                   )}
                 </p>
-                <Link href={`/jobs/${g.jobId}`} className="mt-auto pt-4 text-xs leading-6 tracking-[0.06em] text-muted-foreground hover:dotted-underline">
+                <Link href={`/jobs/${g.jobId}`} className="tap mt-auto pt-4 text-xs leading-6 tracking-[0.06em] text-muted-foreground hover:dotted-underline">
                   差距 {g.gap}・{g.jobTitle}
                 </Link>
               </li>
@@ -198,7 +198,7 @@ export default async function DashboardPage() {
           title="Recent"
           id="recent-title"
           aside={
-            <Link href="/knowledge" className="dotted-underline text-primary">
+            <Link href="/knowledge" className="tap dotted-underline text-primary">
               全部知識
             </Link>
           }

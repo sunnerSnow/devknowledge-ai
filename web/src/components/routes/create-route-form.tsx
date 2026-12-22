@@ -59,7 +59,7 @@ export function CreateRouteForm({ jobId, defaultDailyMinutes, disabledReason }: 
           <FieldLabel htmlFor="route-minutes">每天分鐘數</FieldLabel>
           <Input id="route-minutes" type="number" inputMode="numeric" min={15} max={480} step={15} value={dailyMinutes} onChange={(e) => setDailyMinutes(e.target.value)} disabled={busy || Boolean(disabledReason)} />
         </Field>
-        <label className="flex items-center gap-2 pb-2 text-sm tracking-[0.04em]">
+        <label className="flex items-center gap-2 pb-2 text-sm tracking-[0.04em] pointer-coarse:min-h-11 pointer-coarse:pb-0">
           <input type="checkbox" checked={diagnose} onChange={(e) => setDiagnose(e.target.checked)} disabled={busy || Boolean(disabledReason)} className="size-4 accent-primary" />
           先做程度診斷（建議）
         </label>

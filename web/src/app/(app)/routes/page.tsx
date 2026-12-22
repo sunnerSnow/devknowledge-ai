@@ -31,7 +31,7 @@ export default async function RoutesPage() {
           {archived.length ? (
             <section className="grid gap-4">
               <p className="section-sub">已封存</p>
-              <RouteList routes={archived} muted />
+              <RouteList routes={archived} />
             </section>
           ) : null}
         </>
@@ -40,7 +40,7 @@ export default async function RoutesPage() {
   );
 }
 
-function RouteList({ routes, muted = false }: { routes: RouteSummary[]; muted?: boolean }) {
+function RouteList({ routes }: { routes: RouteSummary[] }) {
   if (!routes.length) return null;
   return (
     <ul className="grid gap-4 md:grid-cols-2">
@@ -48,7 +48,7 @@ function RouteList({ routes, muted = false }: { routes: RouteSummary[]; muted?: 
         const pct = r.totalLessons ? Math.round((r.passedLessons / r.totalLessons) * 100) : 0;
         return (
           <li key={r.id} className="flex">
-            <Link href={`/routes/${r.id}`} className={`group flex flex-1 flex-col panel p-6 transition-colors hover:bg-card/70 ${muted ? "opacity-70" : ""}`}>
+            <Link href={`/routes/${r.id}`} className="group flex flex-1 flex-col panel p-6 transition-colors hover:bg-card/70">
               <div className="flex items-start justify-between gap-3 text-xs tracking-[0.1em] text-muted-foreground">
                 <span className="truncate">{r.jobTitle ?? "沒有對應職缺"}</span>
                 <span className="shrink-0">{r.status === "archived" ? "已封存" : ROUTE_STAGE_LABELS[r.stage]}</span>

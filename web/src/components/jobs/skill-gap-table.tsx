@@ -20,7 +20,7 @@ export function SkillGapTable({ skills, title, hint }: { skills: JobSkillRow[]; 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 {s.knowledge ? (
-                  <Link href={`/knowledge/${encodeURIComponent(s.knowledge.slug)}`} className="text-base font-medium tracking-[0.02em] hover:dotted-underline">
+                  <Link href={`/knowledge/${encodeURIComponent(s.knowledge.slug)}`} className="tap text-base font-medium tracking-[0.02em] hover:dotted-underline">
                     {s.skillName}
                   </Link>
                 ) : (
@@ -30,7 +30,7 @@ export function SkillGapTable({ skills, title, hint }: { skills: JobSkillRow[]; 
                 {s.knowledge?.status === "stub" ? <span className="text-xs tracking-[0.1em] text-muted-foreground">知識頁待建立</span> : null}
               </div>
               {s.originalPhrase ? <p className="mt-1 text-xs text-muted-foreground">原文：「{s.originalPhrase}」</p> : null}
-              {s.reason ? <p className="mt-1 text-[13px] leading-6 text-foreground/75">{s.reason}</p> : null}
+              {s.reason ? <p className="mt-1 text-[13px] leading-6 text-muted-foreground">{s.reason}</p> : null}
             </div>
             <div className="text-sm md:text-right">
               <p className="text-xs tracking-[0.1em] text-muted-foreground">職缺要求</p>

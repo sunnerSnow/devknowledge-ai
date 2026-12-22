@@ -10,7 +10,7 @@ export function AuthShell({ title, eyebrow, children }: { title: string; eyebrow
   return (
     <div className="flex min-h-full flex-col">
       <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-8 sm:px-10">
-        <Link href="/login" className="focus-ring inline-flex outline-none" aria-label="回到登入頁">
+        <Link href="/login" className="tap inline-flex outline-none focus-visible:focus-ring" aria-label="回到登入頁">
           <Brand />
         </Link>
       </header>

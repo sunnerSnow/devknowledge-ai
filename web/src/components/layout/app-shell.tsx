@@ -25,6 +25,9 @@ export function AppShell({ userLabel, localMode, aiProvider, logout, children }:
 
   return (
     <div className="flex min-h-full flex-col">
+      <a href="#main-content" className="sr-only bg-primary text-sm font-medium tracking-[0.12em] text-primary-foreground outline-none focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-5 focus:py-3 focus-visible:focus-ring">
+        跳到主要內容
+      </a>
       {localMode ? (
         <p className="local-banner border-b border-border px-4 py-1.5 text-center text-xs tracking-[0.1em] text-muted-foreground">
           本機示範模式：資料存在這台電腦，不是正式資料庫。AI provider：{aiProvider}
@@ -36,7 +39,7 @@ export function AppShell({ userLabel, localMode, aiProvider, logout, children }:
 
       <div className="flex flex-1">
         <aside className="sticky top-0 hidden h-screen w-72 shrink-0 flex-col px-8 py-12 lg:flex">
-          <Link href="/" className="inline-flex outline-none focus-visible:focus-ring">
+          <Link href="/" className="tap inline-flex outline-none focus-visible:focus-ring">
             <Brand />
           </Link>
           <div className="mt-16 flex-1 overflow-y-auto p-1">
@@ -47,7 +50,7 @@ export function AppShell({ userLabel, localMode, aiProvider, logout, children }:
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border bg-background/95 px-5 py-4 backdrop-blur lg:hidden">
-            <Link href="/" className="outline-none focus-visible:focus-ring">
+            <Link href="/" className="tap outline-none focus-visible:focus-ring">
               <Brand />
             </Link>
             <Sheet open={open} onOpenChange={setOpen}>
@@ -70,7 +73,7 @@ export function AppShell({ userLabel, localMode, aiProvider, logout, children }:
               </SheetContent>
             </Sheet>
           </header>
-          <main className="w-full flex-1 px-5 py-10 sm:px-10 lg:px-16 lg:py-14">
+          <main id="main-content" tabIndex={-1} className="w-full flex-1 px-5 py-10 outline-none sm:px-10 lg:px-16 lg:py-14">
             <div className="mx-auto w-full max-w-5xl">{children}</div>
           </main>
         </div>

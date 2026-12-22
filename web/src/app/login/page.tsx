@@ -95,7 +95,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           {canMail ? (
             <p className="mt-5 flex items-center justify-between gap-4 text-xs leading-6 tracking-[0.06em] text-muted-foreground">
               <span>{needVerify ? "註冊後請到信箱點驗證連結再登入。" : "目前不需要驗證 Email。"}</span>
-              <Link href="/forgot-password" className="dotted-underline shrink-0 text-primary">
+              <Link href="/forgot-password" className="tap dotted-underline shrink-0 text-primary">
                 忘記密碼？
               </Link>
             </p>
